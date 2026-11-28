@@ -52,6 +52,11 @@ export const PAGE_SEO = {
     description:
       "Microsoft AI Cloud Partner in Lagos delivering Azure, Microsoft 365, Copilot, Dynamics 365 and Power Platform for organisations in Nigeria and Africa.",
   },
+  "/blog": {
+    title: "Blog: AI, Cloud, HR Tech and Tech Careers in Africa",
+    description:
+      "Practical articles from Expervia on AI adoption, digital HR, learning platforms, mentorship and building a technology career in Nigeria and across Africa.",
+  },
   "/events": {
     title: "Tech Events, Webinars & Masterclasses in Africa",
     description:

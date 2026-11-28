@@ -5,6 +5,7 @@ import { COUNTRIES, countryLanguages } from "@/config/countries";
 import { FR_PAGES } from "@/config/countries-fr";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { absoluteUrl } from "@/lib/seo";
+import { POSTS } from "@/content/blog-posts";
 
 // Rebuilt at most hourly, so newly verified mentors appear without a deploy.
 export const revalidate = 3600;
@@ -68,6 +69,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.7,
       alternates: { languages: langs(p.enSlug) },
+    });
+  }
+
+  // Blog posts.
+  for (const p of POSTS) {
+    entries.push({
+      url: absoluteUrl(`/blog/${p.slug}`),
+      lastModified: new Date(`${p.publishedAt}T00:00:00Z`),
+      changeFrequency: "yearly",
+      priority: 0.6,
     });
   }
 

@@ -28,6 +28,7 @@ export function buildMeta({
   locale = "en_NG",
   languages,
   image,
+  article,
 }: {
   title: string;
   description: string;
@@ -39,6 +40,8 @@ export function buildMeta({
   /** hreflang alternates: { "en-GH": "/africa/ghana", ... }. */
   languages?: Record<string, string>;
   image?: { url: string; alt: string; width?: number; height?: number };
+  /** Blog posts: Open Graph type "article" with its dates and section. */
+  article?: { publishedTime: string; section?: string; authors?: string[] };
 }): Metadata {
   const url = absoluteUrl(path);
   const og = image ?? DEFAULT_OG_IMAGE;
@@ -54,7 +57,9 @@ export function buildMeta({
       }),
     },
     openGraph: {
-      type: "website",
+      ...(article
+        ? { type: "article" as const, ...article }
+        : { type: "website" as const }),
       url,
       siteName: "Expervia Technologies",
       title,

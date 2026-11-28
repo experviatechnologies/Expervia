@@ -23,6 +23,7 @@ export const siteConfig = {
       { title: "About Us", href: "/about" },
       { title: "Where We Work", href: "/africa" },
       { title: "Careers", href: "#careers" },
+      { title: "Blog", href: "/blog" },
       { title: "Newsroom", href: "#newsroom" },
       { title: "Events", href: "/events" },
       { title: "Contact", href: "/contact" },
