@@ -20,6 +20,7 @@ import {
   authPasswordToggleClass,
   authSubmitClass,
 } from "@/components/site/auth-shell";
+import { normalizePhone } from "@/lib/eten/member-details";
 import { cn } from "@/lib/utils";
 
 /** 0-4: length, mixed case, digit, symbol. Guidance only, not a rule. */
@@ -40,6 +41,7 @@ export function JoinForm({
 }) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -52,6 +54,8 @@ export function JoinForm({
     if (fullName.trim().length < 2) return "Please enter your full name.";
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()))
       return "Please enter a valid email address.";
+    if (!normalizePhone(phone))
+      return "Enter a valid phone number, for example +234 803 123 4567.";
     if (password.length < 8)
       return "Password must be at least 8 characters long.";
     return null;
@@ -81,6 +85,7 @@ export function JoinForm({
         body: JSON.stringify({
           fullName: fullName.trim(),
           email: email.trim().toLowerCase(),
+          phone: phone.trim(),
           password,
           community,
           [HONEYPOT_FIELD]: String(fd.get(HONEYPOT_FIELD) ?? ""),
@@ -216,6 +221,29 @@ export function JoinForm({
             className={authInputClass}
             placeholder="you@example.com"
           />
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-2">
+          <label htmlFor="phone" className={authLabelClass}>
+            Phone number
+          </label>
+          <input
+            id="phone"
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            required
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className={authInputClass}
+            aria-describedby="phone-hint"
+            placeholder="+234 803 123 4567"
+          />
+          <p id="phone-hint" className="text-ink/60 text-sm">
+            Include your country code. Only ETEN staff and your Pod Leaders see
+            it.
+          </p>
         </div>
 
         <div className="flex min-w-0 flex-col gap-2">

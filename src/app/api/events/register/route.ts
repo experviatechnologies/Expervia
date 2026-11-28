@@ -4,6 +4,7 @@ import {
   DuplicateRegistrationError,
 } from "@/lib/supabase";
 import { HONEYPOT_FIELD } from "@/lib/eten/honeypot";
+import { normalizePhone } from "@/lib/eten/member-details";
 import {
   isDisposableEmail,
   clientIp,
@@ -87,6 +88,16 @@ export async function POST(request: Request) {
     );
   }
 
+  const cleanPhone = normalizePhone(
+    typeof phone === "string" ? phone.slice(0, 40) : "",
+  );
+  if (!cleanPhone) {
+    return Response.json(
+      { error: "Enter a valid phone number, for example +234 803 123 4567." },
+      { status: 400 },
+    );
+  }
+
   if (isDisposableEmail(email.trim())) {
     return Response.json(
       { error: "Please register with a permanent email address." },
@@ -105,7 +116,7 @@ export async function POST(request: Request) {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       email: email.trim(),
-      phone: phone?.trim() || null,
+      phone: cleanPhone,
       country: country?.trim() || null,
       city: city?.trim() || null,
       jobTitle: jobTitle?.trim() || null,
@@ -128,7 +139,7 @@ export async function POST(request: Request) {
   }
 
   const detailRows = [
-    ["Phone / WhatsApp", phone],
+    ["Phone / WhatsApp", cleanPhone],
     ["Country", country],
     ["City", city],
     ["Job Title", jobTitle],

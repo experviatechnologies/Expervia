@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { normalizePhone } from "@/lib/eten/member-details";
 import { HONEYPOT_FIELD } from "@/lib/eten/honeypot";
 import { PasswordInput } from "@/components/shared/password-input";
 import {
@@ -62,9 +63,15 @@ function RegisterForm() {
     }
     const fd = new FormData(e.currentTarget);
     const email = String(fd.get("email") ?? "").trim();
+    const phone = String(fd.get("phone") ?? "").trim();
+    if (!normalizePhone(phone)) {
+      setError("Enter a valid phone number, for example +234 803 123 4567.");
+      return;
+    }
     const payload = {
       fullName: String(fd.get("fullName") ?? ""),
       email,
+      phone,
       password: String(fd.get("password") ?? ""),
       intent: role,
       capabilityArea: String(fd.get("domain") ?? ""),
@@ -212,6 +219,26 @@ function RegisterForm() {
                     placeholder="you@email.com"
                   />
                 </div>
+              </div>
+
+              <div className="mt-5">
+                <label htmlFor="phone" className={labelClass}>
+                  Phone number
+                </label>
+                <input
+                  id="phone"
+                  name="phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  required
+                  className={`${inputClass} mt-2`}
+                  aria-describedby="phone-hint"
+                  placeholder="+234 803 123 4567"
+                />
+                <p id="phone-hint" className="text-ink/60 mt-1.5 text-sm">
+                  Include your country code. Only ETEN staff see it.
+                </p>
               </div>
 
               <div className="mt-5">

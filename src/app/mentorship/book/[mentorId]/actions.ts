@@ -13,6 +13,8 @@ import {
   sendMentorshipEmail,
   MENTOR_REASON,
 } from "@/lib/eten/mentorship-email";
+import { normalizePhone } from "@/lib/eten/member-details";
+import { saveSignupPhone } from "@/lib/eten/member-details-server";
 import {
   isDisposableEmail,
   clientIp,
@@ -110,6 +112,7 @@ export async function createGuestBooking(input: {
   tier: SessionTier;
   name: string;
   email: string;
+  phone: string;
   goal?: string;
   tz?: string;
   extension?: boolean;
@@ -124,6 +127,7 @@ export async function createGuestBooking(input: {
 
   const name = (input.name ?? "").trim();
   const email = (input.email ?? "").trim().toLowerCase();
+  const phone = normalizePhone((input.phone ?? "").slice(0, 40));
   const goal = (input.goal ?? "").trim().slice(0, 1000) || null;
   const tz = (input.tz ?? "").trim().slice(0, 64) || "UTC";
   const tier: SessionTier = (
@@ -151,6 +155,11 @@ export async function createGuestBooking(input: {
   }
   if (isDisposableEmail(email)) {
     return { error: "Please use a permanent email address." };
+  }
+  if (!phone) {
+    return {
+      error: "Enter a valid phone number, for example +234 803 123 4567.",
+    };
   }
 
   // Bot check (Cloudflare Turnstile). No-op until TURNSTILE_SECRET_KEY is set.
@@ -228,6 +237,7 @@ export async function createGuestBooking(input: {
   const member = await resolveGuestMember(admin, email, name);
   if ("error" in member) return { error: member.error };
   const menteeId = member.id;
+  await saveSignupPhone(menteeId, phone);
   if (menteeId === input.mentorId) {
     return { error: "You can't book a session with yourself." };
   }

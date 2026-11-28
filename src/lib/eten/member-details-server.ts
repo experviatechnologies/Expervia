@@ -44,3 +44,31 @@ export const loadDetails = cache(
 export async function needsDetails(memberId: string): Promise<boolean> {
   return missingDetails(await loadDetails(memberId)).length > 0;
 }
+
+/**
+ * Store the phone number a person gave on a sign-up or booking form, so the
+ * "Your details" step opens with it filled in. Fill-only: an existing number
+ * is never replaced, because these public forms only prove an email address,
+ * not who owns the account. Consent is NOT recorded here: the member still
+ * confirms sharing on the details step. Best effort: a failure is logged and
+ * never fails the form.
+ */
+export async function saveSignupPhone(
+  memberId: string,
+  phone: string,
+): Promise<void> {
+  const admin = getSupabaseAdmin();
+  const { error: insertError } = await admin
+    .from("member_contact")
+    .upsert(
+      { member_id: memberId, phone },
+      { onConflict: "member_id", ignoreDuplicates: true },
+    );
+  const { error: fillError } = await admin
+    .from("member_contact")
+    .update({ phone })
+    .eq("member_id", memberId)
+    .is("phone", null);
+  const error = insertError ?? fillError;
+  if (error) console.error("signup phone save failed", error.message);
+}

@@ -189,6 +189,9 @@ export function RegistrationForm() {
                     id="phone"
                     name="phone"
                     type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    required
                     placeholder="+234 800 000 0000"
                     className={fieldClasses}
                   />

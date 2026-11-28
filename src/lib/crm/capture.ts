@@ -21,6 +21,7 @@ function splitName(full: string) {
 export async function recordWitContributor(input: {
   fullName: string;
   email: string;
+  phone: string;
   role: string;
   profile: string;
   message: string;
@@ -33,7 +34,7 @@ export async function recordWitContributor(input: {
 
     const { data: existing } = await admin
       .from("crm_contacts")
-      .select("id, tags, job_title")
+      .select("id, tags, job_title, phone")
       .eq("email", email)
       .maybeSingle();
 
@@ -45,6 +46,7 @@ export async function recordWitContributor(input: {
         .update({
           tags: tags.includes(tag) ? tags : [...tags, tag],
           job_title: existing.job_title ?? (input.role || null),
+          phone: existing.phone ?? input.phone,
         })
         .eq("id", existing.id);
     } else {
@@ -55,6 +57,7 @@ export async function recordWitContributor(input: {
           first_name: first,
           last_name: last,
           email,
+          phone: input.phone,
           job_title: input.role || null,
           audience: "eten",
           lifecycle: "lead",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { normalizePhone } from "@/lib/eten/member-details";
 import { CalendarDays, Check, Clock } from "lucide-react";
 import { createGuestBooking, type SessionTier } from "./actions";
 import { HONEYPOT_FIELD } from "@/lib/eten/honeypot";
@@ -110,6 +111,7 @@ export function GuestBookingWidget({
   const [slot, setSlot] = useState<string>("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [goal, setGoal] = useState("");
   const [ext, setExt] = useState(false);
   const [hp, setHp] = useState("");
@@ -201,6 +203,10 @@ export function GuestBookingWidget({
       setError("Add a valid email so we can send the link.");
       return;
     }
+    if (!normalizePhone(phone)) {
+      setError("Add a valid phone number, for example +234 803 123 4567.");
+      return;
+    }
     if (TURNSTILE_ENABLED && !captcha) {
       setError("Please complete the verification below.");
       return;
@@ -212,6 +218,7 @@ export function GuestBookingWidget({
         tier,
         name: name.trim(),
         email: email.trim(),
+        phone: phone.trim(),
         goal: goal.trim() || undefined,
         tz,
         extension: canExtend ? ext : undefined,
@@ -527,6 +534,21 @@ export function GuestBookingWidget({
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+              />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-mnt-ink-muted text-[13px] font-semibold">
+                Phone number
+              </span>
+              <input
+                className={field}
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                required
+                placeholder="+234 803 123 4567"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
               />
             </label>
             <label className="flex flex-col gap-1.5">

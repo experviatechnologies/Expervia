@@ -7,6 +7,7 @@ import { HONEYPOT_FIELD } from "@/lib/eten/honeypot";
 import { trackEvent } from "@/lib/analytics";
 import { siteConfig } from "@/config/site";
 import { witContributionInterests } from "@/config/women-in-tech";
+import { normalizePhone } from "@/lib/eten/member-details";
 import {
   TurnstileWidget,
   TURNSTILE_ENABLED,
@@ -22,7 +23,13 @@ const labelClass = "text-brand-950 mb-2 block text-sm font-semibold";
 
 type Errors = Partial<
   Record<
-    "fullName" | "email" | "role" | "interests" | "profile" | "privacy",
+    | "fullName"
+    | "email"
+    | "phone"
+    | "role"
+    | "interests"
+    | "profile"
+    | "privacy",
     string
   >
 >;
@@ -34,6 +41,8 @@ function validate(fd: FormData, interests: string[]): Errors {
     errors.fullName = "Please enter your full name.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val("email")))
     errors.email = "Please enter a valid email address.";
+  if (!normalizePhone(val("phone")))
+    errors.phone = "Enter a valid phone number, for example +234 803 123 4567.";
   if (val("role").length < 2)
     errors.role = "Please tell us your role or area of expertise.";
   if (!interests.length)
@@ -103,6 +112,7 @@ export function ContributorForm() {
         body: JSON.stringify({
           fullName: fd.get("fullName"),
           email: fd.get("email"),
+          phone: fd.get("phone"),
           role: fd.get("role"),
           interests,
           profile: fd.get("profile"),
@@ -204,6 +214,26 @@ export function ContributorForm() {
           />
           <ErrorText name="email" errors={errors} />
         </div>
+      </div>
+
+      <div>
+        <label htmlFor="wit-phone" className={labelClass}>
+          Phone number <span className="text-brand-700">*</span>
+        </label>
+        <input
+          id="wit-phone"
+          name="phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          maxLength={40}
+          required
+          placeholder="+234 803 123 4567"
+          aria-invalid={Boolean(errors.phone)}
+          aria-describedby={describe("phone")}
+          className={fieldClass}
+        />
+        <ErrorText name="phone" errors={errors} />
       </div>
 
       <div>

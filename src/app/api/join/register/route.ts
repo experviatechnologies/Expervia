@@ -7,6 +7,8 @@ import {
   checkRateLimit,
 } from "@/lib/eten/spam-guard";
 import { verifyTurnstile } from "@/lib/eten/turnstile";
+import { normalizePhone } from "@/lib/eten/member-details";
+import { saveSignupPhone } from "@/lib/eten/member-details-server";
 import { parseCommunityInterest } from "@/lib/eten/community-interest";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -14,6 +16,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 type Body = {
   fullName?: string;
   email?: string;
+  phone?: string;
   password?: string;
 } & Record<string, unknown>;
 
@@ -55,6 +58,9 @@ export async function POST(request: Request) {
   const fullName = body.fullName?.trim() ?? "";
   const email = body.email?.trim() ?? "";
   const password = body.password ?? "";
+  const phone = normalizePhone(
+    typeof body.phone === "string" ? body.phone.slice(0, 40) : "",
+  );
   // Optional community interest from a landing page (allowlisted slug).
   const community = parseCommunityInterest(body.community);
 
@@ -73,6 +79,12 @@ export async function POST(request: Request) {
   if (isDisposableEmail(email)) {
     return Response.json(
       { error: "Please register with a permanent email address." },
+      { status: 400 },
+    );
+  }
+  if (!phone) {
+    return Response.json(
+      { error: "Enter a valid phone number, for example +234 803 123 4567." },
       { status: 400 },
     );
   }
@@ -132,6 +144,9 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
+
+  // Prefill the "Your details" step; the members row exists via the trigger.
+  if (link.user?.id) await saveSignupPhone(link.user.id, phone);
 
   const confirmUrl = `${origin}/auth/confirm?token_hash=${encodeURIComponent(
     link.properties.hashed_token,

@@ -4,6 +4,7 @@ import { checkRateLimit, clientIp } from "@/lib/eten/spam-guard";
 import { verifyTurnstile } from "@/lib/eten/turnstile";
 import { witContributionInterests } from "@/config/women-in-tech";
 import { recordWitContributor } from "@/lib/crm/capture";
+import { normalizePhone } from "@/lib/eten/member-details";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LIMITS = {
@@ -67,6 +68,7 @@ export async function POST(request: Request) {
   const fullName = str(body.fullName);
   const email = str(body.email);
   const role = str(body.role);
+  const phone = normalizePhone(str(body.phone).slice(0, 40));
   const profile = str(body.profile);
   const message = str(body.message);
   const interests = Array.isArray(body.interests)
@@ -87,6 +89,12 @@ export async function POST(request: Request) {
   if (!EMAIL_RE.test(email)) {
     return Response.json(
       { error: "Please provide a valid email address." },
+      { status: 400 },
+    );
+  }
+  if (!phone) {
+    return Response.json(
+      { error: "Enter a valid phone number, for example +234 803 123 4567." },
       { status: 400 },
     );
   }
@@ -127,6 +135,7 @@ export async function POST(request: Request) {
   const rows: [string, string][] = [
     ["Name", fullName],
     ["Email", email],
+    ["Phone", phone],
     ["Role / expertise", role],
     ["Contribution interest", interests.join(", ")],
     ["Profile", profile],
@@ -175,6 +184,7 @@ export async function POST(request: Request) {
   await recordWitContributor({
     fullName,
     email,
+    phone,
     role,
     profile,
     message,
