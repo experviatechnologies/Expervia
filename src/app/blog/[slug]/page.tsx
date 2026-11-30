@@ -10,6 +10,7 @@ import {
   POSTS,
   getPost,
   type Post,
+  postFaqs,
   type PostBlock,
 } from "@/content/blog-posts";
 import { siteConfig } from "@/config/site";
@@ -76,6 +77,47 @@ function Block({ block }: { block: PostBlock }) {
           ))}
         </ul>
       );
+    case "table":
+      return (
+        <div className="border-brand-100 mt-6 overflow-x-auto rounded-2xl border">
+          <table className="w-full min-w-[32rem] border-collapse text-left text-[0.95rem] leading-relaxed">
+            <thead className="bg-lavender text-brand-950">
+              <tr>
+                {block.head.map((h, i) => (
+                  <th
+                    key={i}
+                    scope="col"
+                    className="font-jakarta px-4 py-3 font-bold"
+                  >
+                    {h || <span className="sr-only">Aspect</span>}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row) => (
+                <tr key={row[0]} className="border-brand-100 border-t">
+                  {row.map((cell, i) =>
+                    i === 0 ? (
+                      <th
+                        key={i}
+                        scope="row"
+                        className="text-brand-950 px-4 py-3 font-semibold"
+                      >
+                        {cell}
+                      </th>
+                    ) : (
+                      <td key={i} className="px-4 py-3">
+                        {cell}
+                      </td>
+                    ),
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
     default:
       return (
         <p className="mt-5">
@@ -128,8 +170,17 @@ export default async function BlogPostPage({
   const toc = post.blocks.filter(
     (b): b is Extract<PostBlock, { id: string }> => b.type === "h2",
   );
-  const more = POSTS.filter((p) => p.slug !== post.slug).slice(0, 3);
+  // Same topic first, then newest.
+  const more = POSTS.filter((p) => p.slug !== post.slug)
+    .sort(
+      (a, b) =>
+        Number(b.category === post.category) -
+          Number(a.category === post.category) ||
+        b.publishedAt.localeCompare(a.publishedAt),
+    )
+    .slice(0, 3);
   const firstParagraph = post.blocks.find((b) => b.type === "p");
+  const faqs = postFaqs(post);
 
   return (
     <>
@@ -160,6 +211,21 @@ export default async function BlogPostPage({
                 abstract: plainText(firstParagraph.text),
               }),
             },
+            ...(faqs.length
+              ? [
+                  {
+                    "@type": "FAQPage",
+                    mainEntity: faqs.map((f) => ({
+                      "@type": "Question",
+                      name: f.question,
+                      acceptedAnswer: {
+                        "@type": "Answer",
+                        text: plainText(f.answer),
+                      },
+                    })),
+                  },
+                ]
+              : []),
             {
               "@type": "BreadcrumbList",
               itemListElement: [

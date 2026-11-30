@@ -1,6 +1,6 @@
 /**
- * Blog posts (/blog). Generated from the Word articles in Articles/ (28 Nov
- * 2026); the copy is the writers' own. Inline markup in text: **bold** and
+ * Blog posts (/blog). Generated from the Word articles in Articles/ (28 and
+ * 30 Nov 2026); the copy is the writers' own. Inline markup in text: **bold** and
  * [label](href). Links point to the Expervia product each article is about:
  * experviawork.com (HR) and expervianexora.com (learning, ETEN Academy), or
  * to the matching page on this site.
@@ -8,7 +8,9 @@
 export type PostBlock =
   | { type: "p"; text: string }
   | { type: "h2" | "h3"; id: string; text: string }
-  | { type: "ul"; items: string[] };
+  | { type: "ul"; items: string[] }
+  /** First header cell may be empty (a row-label column). */
+  | { type: "table"; head: string[]; rows: string[][] };
 
 export type PostCta = {
   eyebrow: string;
@@ -35,6 +37,1273 @@ export type Post = {
 };
 
 export const POSTS: Post[] = [
+  {
+    slug: "zero-trust-cybersecurity-nigerian-businesses",
+    title:
+      "Cybersecurity for Nigerian Businesses: 7 Steps to Build a Zero-Trust Security Framework",
+    seoTitle: "Zero Trust Security for Nigerian Businesses: 7 Steps",
+    description:
+      "A practical seven-step guide to building a Zero Trust security framework for Nigerian businesses, from asset inventory and MFA to monitoring and training.",
+    category: "Cybersecurity",
+    publishedAt: "2026-11-30",
+    readMinutes: 7,
+    cta: {
+      eyebrow: "Cybersecurity solutions",
+      title: "Build your Zero Trust framework with Expervia",
+      body: "Security-first architecture, 24/7 managed services and Microsoft and Huawei expertise, delivered from Lagos for businesses across Nigeria.",
+      href: "/contact",
+      label: "Talk to a security expert",
+      secondaryHref: "/solutions/cybersecurity",
+      secondaryLabel: "Explore cybersecurity",
+    },
+    blocks: [
+      {
+        type: "p",
+        text: "Cyberattacks are becoming increasingly sophisticated, and Nigerian businesses can no longer rely on traditional security measures to protect their digital assets.",
+      },
+      {
+        type: "p",
+        text: "According to Check Point's African Perspectives on Cyber Security Report 2025, Nigerian organizations face an average of 4,200 attempted cyberattacks every week, exceeding the global average of 1,963. These attacks expose businesses to financial losses, data breaches, ransomware, and operational disruptions.",
+      },
+      {
+        type: "p",
+        text: "As organizations embrace cloud computing, digital payments, remote working, and interconnected business applications, their security strategies must evolve. One effective approach is Zero Trust Security, a framework that requires every user, device, and application to prove its legitimacy before accessing business resources.",
+      },
+      {
+        type: "p",
+        text: "For Nigerian businesses looking to [strengthen their cybersecurity infrastructure,](/solutions/cybersecurity) implementing Zero Trust is an important step towards building a more resilient digital environment. Here are seven practical steps to get started, along with how Expervia Technologies can help.",
+      },
+      {
+        type: "h2",
+        id: "what-is-zero-trust-security",
+        text: "What Is Zero Trust Security?",
+      },
+      {
+        type: "p",
+        text: 'Zero Trust is a cybersecurity framework built around the principle of "Never Trust, Always Verify." Unlike traditional security models that automatically trust users or devices within an organisation\'s network, Zero Trust continuously evaluates access requests regardless of their origin.',
+      },
+      {
+        type: "p",
+        text: "Under this framework, employees, contractors, applications, and devices must meet established security requirements before accessing sensitive business resources.",
+      },
+      {
+        type: "p",
+        text: "The approach is based on three fundamental principles:",
+      },
+      {
+        type: "ul",
+        items: [
+          "**Verify explicitly:** Authenticate users and devices before granting access.",
+          "**Apply least privilege:** Give users access only to the resources they need to perform their responsibilities.",
+          "**Assume breach:** Operate with the expectation that a security compromise may occur and establish controls to limit its impact.",
+        ],
+      },
+      {
+        type: "p",
+        text: "For Nigerian businesses handling financial information, customer records, intellectual property, and confidential documents, these principles provide a stronger foundation for cybersecurity.",
+      },
+      {
+        type: "h2",
+        id: "7-steps-to-build-a-zero-trust-security-framework",
+        text: "7 Steps to Build a Zero-Trust Security Framework",
+      },
+      {
+        type: "h3",
+        id: "1-identify-and-classify-your-digital-assets",
+        text: "1. Identify and Classify Your Digital Assets",
+      },
+      {
+        type: "p",
+        text: "You cannot protect resources you do not know exist. The first step towards implementing Zero Trust is identifying the digital assets your organisation uses and understanding their security requirements.",
+      },
+      {
+        type: "p",
+        text: "These may include:",
+      },
+      {
+        type: "ul",
+        items: [
+          "Customer and employee databases.",
+          "Financial records and payment systems.",
+          "Cloud storage and business applications.",
+          "Company laptops, mobile devices, and servers.",
+          "Internal communication platforms.",
+          "Third-party software and integrations.",
+        ],
+      },
+      {
+        type: "p",
+        text: "Classify these assets according to their sensitivity and business importance. For example, customer financial information should receive stronger protection than publicly accessible company information.",
+      },
+      {
+        type: "p",
+        text: "An accurate asset inventory helps your IT team identify vulnerabilities and determine where additional security controls are necessary.",
+      },
+      {
+        type: "h3",
+        id: "2-strengthen-identity-and-access-management",
+        text: "2. Strengthen Identity and Access Management",
+      },
+      {
+        type: "p",
+        text: "Compromised employee credentials are a common entry point for cybercriminals. A stolen password can provide attackers with access to business applications, confidential information, and internal systems.",
+      },
+      {
+        type: "p",
+        text: "Therefore, it is essential for businesses to implement strong identity and access management controls to prevent unauthorized access.",
+      },
+      {
+        type: "p",
+        text: "Important measures include:",
+      },
+      {
+        type: "ul",
+        items: [
+          "Multi-factor authentication (MFA).",
+          "Strong password policies.",
+          "Role-based access controls.",
+          "Single sign-on where appropriate.",
+          "Regular access reviews.",
+        ],
+      },
+      {
+        type: "p",
+        text: "Businesses should also immediately revoke access when employees leave or change roles.",
+      },
+      {
+        type: "h3",
+        id: "3-implement-least-privilege-access-controls",
+        text: "3. Implement Least-Privilege Access Controls",
+      },
+      {
+        type: "p",
+        text: "Not every employee needs access to every company resource. This is because granting excessive permissions increases the potential damage if an account becomes compromised.",
+      },
+      {
+        type: "p",
+        text: "The least-privilege principle ensures employees, contractors, and applications receive only the permissions required to perform specific tasks.",
+      },
+      {
+        type: "p",
+        text: "For instance, an accounting employee may need access to financial applications but should not automatically have administrative privileges over the company's cloud infrastructure.",
+      },
+      {
+        type: "p",
+        text: "Companies should review permissions regularly, remove unnecessary access rights, and restrict privileged accounts. Temporary access should also be granted when specialist tasks require elevated permissions, rather than maintaining permanent administrative privileges.",
+      },
+      {
+        type: "h3",
+        id: "4-secure-every-device-connected-to-your-network",
+        text: "4. Secure Every Device Connected to Your Network",
+      },
+      {
+        type: "p",
+        text: "Employees increasingly access business resources through laptops, smartphones, tablets, and other connected devices. These endpoints can become security weaknesses when they are outdated, poorly configured, or infected with malware.",
+      },
+      {
+        type: "p",
+        text: "A Zero Trust framework requires companies to evaluate device security before granting access to sensitive resources.",
+      },
+      {
+        type: "p",
+        text: "Businesses should:",
+      },
+      {
+        type: "ul",
+        items: [
+          "Install endpoint protection solutions.",
+          "Apply operating system and software updates.",
+          "Encrypt devices containing sensitive information.",
+          "Enforce screen-lock and authentication policies.",
+          "Monitor device health and suspicious activities.",
+          "Restrict access from unmanaged or non-compliant devices where necessary.",
+        ],
+      },
+      {
+        type: "p",
+        text: "For organizations with remote employees, device security is particularly important because personal and company devices may connect from different networks and locations.",
+      },
+      {
+        type: "h3",
+        id: "5-segment-networks-and-protect-cloud-applications",
+        text: "5. Segment Networks and Protect Cloud Applications",
+      },
+      {
+        type: "p",
+        text: "A traditional network often allows users to access several connected systems once they gain entry. If attackers compromise one account or device, they may exploit this access to move across the organization's infrastructure.",
+      },
+      {
+        type: "p",
+        text: "However, network segmentation reduces this risk by separating systems, applications, and sensitive resources into controlled environments.",
+      },
+      {
+        type: "p",
+        text: "For Nigerian businesses using cloud platforms, the same principle should extend to cloud applications and infrastructure.",
+      },
+      {
+        type: "p",
+        text: "Practical measures include:",
+      },
+      {
+        type: "ul",
+        items: [
+          "Separating critical business systems from general office networks.",
+          "Restricting communication between unrelated applications.",
+          "Securing cloud storage permissions.",
+          "Protecting application programming interfaces (APIs).",
+          "Using secure remote access solutions.",
+          "Reviewing cloud configurations regularly.",
+        ],
+      },
+      {
+        type: "p",
+        text: "This approach limits unnecessary connections and makes it harder for attackers to move between systems after gaining initial access.",
+      },
+      {
+        type: "h3",
+        id: "6-monitor-activities-and-establish-threat-detection-systems",
+        text: "6. Monitor Activities and Establish Threat Detection Systems",
+      },
+      {
+        type: "p",
+        text: "Zero Trust is not a one-time security installation. Organisations need to continuously monitor access requests, user behaviour, network traffic, and system activities to identify suspicious patterns.",
+      },
+      {
+        type: "p",
+        text: "For instance, an employee account suddenly accessing sensitive financial records outside normal working hours may require additional verification or investigation.",
+      },
+      {
+        type: "p",
+        text: "Businesses should consider implementing:",
+      },
+      {
+        type: "ul",
+        items: [
+          "Security information and event management (SIEM) solutions.",
+          "Endpoint detection and response (EDR).",
+          "Centralised security logging.",
+          "Automated security alerts.",
+          "Continuous vulnerability assessments.",
+          "Incident detection and response procedures.",
+        ],
+      },
+      {
+        type: "p",
+        text: "These tools help IT teams identify unusual activities, investigate potential threats, and respond before incidents escalate.",
+      },
+      {
+        type: "h3",
+        id: "7-train-employees-and-review-security-policies-regularly",
+        text: "7. Train Employees and Review Security Policies Regularly",
+      },
+      {
+        type: "p",
+        text: "Technology alone cannot establish an effective Zero Trust environment. Employees must understand their responsibilities in protecting company information. Phishing emails, fraudulent login pages, impersonation scams, and weak password practices can undermine even well-designed security systems.",
+      },
+      {
+        type: "p",
+        text: "Businesses should organize regular cybersecurity awareness training covering:",
+      },
+      {
+        type: "ul",
+        items: [
+          "Identifying suspicious emails and attachments.",
+          "Recognising social engineering attempts.",
+          "Protecting login credentials.",
+          "Reporting suspected security incidents.",
+          "Handling confidential business information.",
+          "Following approved device and remote-working policies.",
+        ],
+      },
+      {
+        type: "p",
+        text: "Companies should also conduct periodic security assessments to identify weaknesses, evaluate access policies, and improve their security framework as business operations change.",
+      },
+      {
+        type: "h2",
+        id: "why-nigerian-businesses-need-zero-trust-security",
+        text: "Why Nigerian Businesses Need Zero Trust Security",
+      },
+      {
+        type: "p",
+        text: "As Nigerian firms become more dependent on digital infrastructure, traditional perimeter-based security is no longer sufficient. Zero Trust helps businesses reduce unauthorized access, limit the impact of compromised accounts, protect cloud resources, and improve visibility across their IT environments.",
+      },
+      {
+        type: "p",
+        text: "It is particularly valuable for financial institutions, fintech companies, healthcare providers, e-commerce businesses, and organizations handling sensitive customer information.",
+      },
+      {
+        type: "p",
+        text: "Beyond protecting digital assets, a well-implemented framework can support business continuity, strengthen customer confidence, and help businesses manage their data protection responsibilities.",
+      },
+      {
+        type: "h2",
+        id: "ways-expervia-technologies-is-helping-businesses-strengthen-cybersecurity",
+        text: "Ways Expervia Technologies Is Helping Businesses Strengthen Cybersecurity",
+      },
+      {
+        type: "h3",
+        id: "1-security-first-architecture",
+        text: "1. Security-first architecture",
+      },
+      {
+        type: "p",
+        text: "Expervia designs security into your systems from the start instead of adding it afterwards. This protects your digital assets across cloud, infrastructure, and applications as the threat landscape evolves.",
+      },
+      {
+        type: "h3",
+        id: "2-a-zero-trust-framework",
+        text: "2. A Zero-Trust framework",
+      },
+      {
+        type: "p",
+        text: "Every line of code and architectural design is vetted through Expervia’s Zero-Trust framework before deployment. No user, device, or system is trusted by default, reducing the risk of unauthorised access.",
+      },
+      {
+        type: "h3",
+        id: "3-24-7-managed-services",
+        text: "3. 24/7 managed services",
+      },
+      {
+        type: "p",
+        text: "Proactive monitoring and support help detect problems early and keep operations running. Your business gets round-the-clock attention without building a large in-house team.",
+      },
+      {
+        type: "h3",
+        id: "4-direct-access-to-microsoft-and-huawei-expertise",
+        text: "4. Direct access to Microsoft and Huawei expertise",
+      },
+      {
+        type: "p",
+        text: "As a Microsoft Cloud Solutions Partner and Huawei Enterprise Partner, Expervia has direct access to the vendors’ engineering resources. That means priority support and early access to new security innovations for [cloud support](/solutions/cloud).",
+      },
+      {
+        type: "h3",
+        id: "5-global-standards-with-local-knowledge",
+        text: "5. Global standards with local knowledge",
+      },
+      {
+        type: "p",
+        text: "Expervia combines global ITIL and ISO standards with an on-the-ground presence in Lagos. Its certified experts understand the needs of sectors such as financial services, government, and healthcare, so solutions fit your industry and your market.",
+      },
+      {
+        type: "h2",
+        id: "frequently-asked-questions",
+        text: "Frequently Asked Questions",
+      },
+      {
+        type: "h3",
+        id: "1-is-zero-trust-suitable-for-small-businesses-in-nigeria",
+        text: "1. Is Zero Trust suitable for small businesses in Nigeria?",
+      },
+      {
+        type: "p",
+        text: "Yes. Small businesses can adopt Zero Trust gradually by introducing MFA, restricting employee permissions, securing devices, and monitoring access to sensitive information. Implementation can expand as the business grows.",
+      },
+      {
+        type: "h3",
+        id: "2-does-zero-trust-replace-traditional-cybersecurity-solutions",
+        text: "2. Does Zero Trust replace traditional cybersecurity solutions?",
+      },
+      {
+        type: "p",
+        text: "No. Zero Trust complements existing security technologies such as firewalls, endpoint protection, encryption, and intrusion detection systems. It provides a broader framework for controlling access and protecting resources.",
+      },
+      {
+        type: "h3",
+        id: "3-how-long-does-it-take-to-implement-zero-trust",
+        text: "3. How long does it take to implement Zero Trust?",
+      },
+      {
+        type: "p",
+        text: "Implementation time depends on the organisation's infrastructure, security maturity, number of users, and complexity of its IT environment. Businesses can begin with identity protection and gradually extend controls across their networks, applications, and cloud infrastructure.",
+      },
+      {
+        type: "h3",
+        id: "4-can-zero-trust-protect-businesses-against-ransomware",
+        text: "4. Can Zero Trust protect businesses against ransomware?",
+      },
+      {
+        type: "p",
+        text: "Zero Trust can reduce ransomware risks by restricting access, limiting unnecessary privileges, and preventing attackers from moving freely between systems. However, it should be combined with endpoint protection, regular backups, monitoring, and incident response planning.",
+      },
+      {
+        type: "h3",
+        id: "5-why-should-businesses-work-with-a-cybersecurity-company",
+        text: "5. Why should businesses work with a cybersecurity company?",
+      },
+      {
+        type: "p",
+        text: "A professional cybersecurity partner like Expervia Technologies can assess infrastructure, identify security gaps, recommend suitable technologies, and support ongoing security management. This helps businesses implement appropriate controls without relying entirely on internal IT resources.",
+      },
+      {
+        type: "h2",
+        id: "build-a-stronger-cybersecurity-framework-with-expervia-technologies",
+        text: "Build a Stronger Cybersecurity Framework with Expervia Technologies",
+      },
+      {
+        type: "p",
+        text: "Cybersecurity should be a business priority, not an afterthought. As threats become more sophisticated, Nigerian organisations need security frameworks that protect their users, devices, applications, and sensitive information.",
+      },
+      {
+        type: "p",
+        text: "Expervia Technologies can help your organisation strengthen its cybersecurity strategy through professional [cybersecurity and managed services](/services).",
+      },
+      {
+        type: "p",
+        text: "[Contact Expervia Technologies today](/contact) to discuss your cybersecurity requirements and take the next step towards a more secure, resilient business.",
+      },
+    ],
+  },
+  {
+    slug: "mentorship-vs-training-tech-career",
+    title: "Mentorship vs Training: Which Does Your Tech Career Need First?",
+    seoTitle: "Mentorship vs Training: Which Does Your Tech Career Need?",
+    description:
+      "Training teaches the tools; mentorship builds the judgement to use them. How to tell which your tech career needs first, and why top professionals have both.",
+    category: "Careers & Mentorship",
+    publishedAt: "2026-11-30",
+    readMinutes: 6,
+    cta: {
+      eyebrow: "ETEN Mentorship",
+      title: "Turn what you know into how you work",
+      body: "Learn from engineers and consultants who deliver AI, cloud and cybersecurity projects for enterprises across Africa.",
+      href: "/mentorship/register?role=mentee",
+      label: "Join as a mentee",
+      secondaryHref: "/mentorship",
+      secondaryLabel: "About ETEN Mentorship",
+    },
+    blocks: [
+      {
+        type: "p",
+        text: "Learning to code, mastering cloud computing, understanding cybersecurity, or becoming proficient in data analytics can open doors to exciting technology careers. But knowing how to use a tool does not automatically mean you know how to solve real-world problems, make technical decisions, or navigate a professional environment.",
+      },
+      {
+        type: "p",
+        text: "This is where the difference between mentorship and training becomes important.",
+      },
+      {
+        type: "p",
+        text: "According to the [World Economic Forum's Future of Jobs Report 2025](https://www.weforum.org/publications/the-future-of-jobs-report-2025), approximately 39% of workers' existing skills are expected to change or become outdated between 2025 and 2030. The report also identifies skills gaps as a major obstacle to business transformation, with 63% of employers highlighting the challenge.",
+      },
+      {
+        type: "p",
+        text: "For aspiring tech professionals, this raises an important question: Should you spend money on another technical course or invest in mentorship to help you apply what you already know?",
+      },
+      {
+        type: "p",
+        text: "Both have value, but they solve different problems. Understanding when you need each can make a significant difference in your career development.",
+      },
+      {
+        type: "h2",
+        id: "what-is-the-difference-between-mentorship-and-training",
+        text: "What Is the Difference Between Mentorship and Training?",
+      },
+      {
+        type: "p",
+        text: "Training is a structured learning process designed to teach specific knowledge, tools, or technical skills. It helps learners understand how particular technologies work and how to use them to perform tasks.",
+      },
+      {
+        type: "p",
+        text: "Mentorship, on the other hand, involves learning from someone with professional experience who can provide guidance, feedback, and practical perspectives on career development.",
+      },
+      {
+        type: "p",
+        text: "A training programme might teach you how to write Python code, configure cloud infrastructure, or use cybersecurity tools. A mentor helps you understand how to approach unfamiliar problems, evaluate different solutions, and make decisions when things do not go according to plan.",
+      },
+      {
+        type: "h3",
+        id: "mentorship-vs-training-a-comparison-at-a-glance",
+        text: "Mentorship vs Training: A Comparison at a Glance",
+      },
+      {
+        type: "table",
+        head: ["", "Training", "Mentorship"],
+        rows: [
+          [
+            "Primary focus",
+            "Technical knowledge and tools",
+            "Professional growth and judgement",
+          ],
+          [
+            "Learning approach",
+            "Structured lessons and exercises",
+            "Guidance, discussions and feedback",
+          ],
+          [
+            "Main outcome",
+            "Knowledge and technical skills",
+            "Confidence and problem-solving ability",
+          ],
+          [
+            "Learning source",
+            "Courses, instructors and materials",
+            "Experienced professionals",
+          ],
+          ["Career support", "Often limited", "Personalized career guidance"],
+          [
+            "Real-world application",
+            "Practical assignments",
+            "Contextual guidance and decision-making",
+          ],
+        ],
+      },
+      {
+        type: "h2",
+        id: "top-reasons-training-alone-may-not-be-enough-for-your-tech-career",
+        text: "Top Reasons Training Alone May Not Be Enough for Your Tech Career",
+      },
+      {
+        type: "h3",
+        id: "1-mentorship-develops-professional-judgement",
+        text: "1. Mentorship Develops Professional Judgement",
+      },
+      {
+        type: "p",
+        text: "Knowing how to use a technology is different from knowing when and why to use it.",
+      },
+      {
+        type: "p",
+        text: "For example, a cloud engineering course may teach you how to deploy applications on AWS or Microsoft Azure. However, deciding which architecture is appropriate for a business, balancing performance against cost, and evaluating security implications requires professional judgement.",
+      },
+      {
+        type: "p",
+        text: "A mentor helps you understand the reasoning behind technical decisions rather than simply following instructions.",
+      },
+      {
+        type: "h3",
+        id: "2-mentorship-improves-problem-solving-habits",
+        text: "2. Mentorship Improves Problem-Solving Habits",
+      },
+      {
+        type: "p",
+        text: "Technical work rarely follows a perfect tutorial. Developers encounter unexpected bugs, cloud engineers troubleshoot infrastructure failures, and cybersecurity professionals investigate unfamiliar threats.",
+      },
+      {
+        type: "p",
+        text: "Mentorship exposes learners to different approaches to solving these challenges. Instead of simply providing answers, an effective mentor helps you break down problems, investigate possible causes, evaluate solutions, and learn from mistakes. These habits become valuable when working independently.",
+      },
+      {
+        type: "h3",
+        id: "3-mentorship-builds-professional-confidence",
+        text: "3. Mentorship Builds Professional Confidence",
+      },
+      {
+        type: "p",
+        text: "Many aspiring tech professionals understand technical concepts but struggle to communicate their ideas, contribute during team discussions, or defend their decisions.",
+      },
+      {
+        type: "p",
+        text: "But mentorship provides an opportunity to develop these professional skills. Through constructive feedback and guidance, learners can become more comfortable discussing technical challenges, presenting solutions, and taking responsibility for their work.",
+      },
+      {
+        type: "h3",
+        id: "4-mentorship-provides-career-direction",
+        text: "4. Mentorship Provides Career Direction",
+      },
+      {
+        type: "p",
+        text: "The technology industry offers numerous career paths, including software development, cloud computing, cybersecurity, data analytics, artificial intelligence, and IT infrastructure management.",
+      },
+      {
+        type: "p",
+        text: "Without proper guidance, learners can spend months acquiring skills without understanding which career direction best suits their interests and abilities.",
+      },
+      {
+        type: "p",
+        text: "A mentor can help you evaluate your strengths, identify development gaps, and make more informed career decisions.",
+      },
+      {
+        type: "h3",
+        id: "5-mentorship-introduces-professional-expectations",
+        text: "5. Mentorship Introduces Professional Expectations",
+      },
+      {
+        type: "p",
+        text: "Being employable goes beyond knowing programming languages or collecting certifications. Technology professionals must understand collaboration, documentation, accountability, communication, time management, and workplace expectations.",
+      },
+      {
+        type: "p",
+        text: "Mentorship helps learners appreciate these responsibilities and understand how technical knowledge translates into professional performance.",
+      },
+      {
+        type: "h2",
+        id: "when-you-should-choose-training-first",
+        text: "When You Should Choose Training First",
+      },
+      {
+        type: "p",
+        text: "Training is particularly valuable when you are starting from scratch or need to acquire a specific tech skill.",
+      },
+      {
+        type: "p",
+        text: "Consider prioritizing training when:",
+      },
+      {
+        type: "ul",
+        items: [
+          "You are entering technology without foundational technical knowledge.",
+          "You want to learn a programming language or software tool.",
+          "You need to understand cloud platforms such as AWS, Azure, or Google Cloud.",
+          "You want to acquire cybersecurity or data analytics skills.",
+          "You need structured lessons and practical exercises to understand a subject.",
+        ],
+      },
+      {
+        type: "p",
+        text: "Training provides the technical foundation you need to participate meaningfully in professional environments. However, learning should not stop after completing a course or earning a certification.",
+      },
+      {
+        type: "h2",
+        id: "when-you-should-choose-mentorship-first",
+        text: "When You Should Choose Mentorship First",
+      },
+      {
+        type: "p",
+        text: "Mentorship becomes especially valuable when you already have some technical knowledge but struggle with applying it effectively.",
+      },
+      {
+        type: "p",
+        text: "You may benefit from mentorship if:",
+      },
+      {
+        type: "ul",
+        items: [
+          "You understand technical concepts but struggle with practical problem-solving.",
+          "You have completed several courses but lack professional confidence.",
+          "You are uncertain about which technology career path to pursue.",
+          "You struggle to make technical decisions independently.",
+          "You want to understand workplace expectations and professional development.",
+          "You need experienced guidance to identify your strengths and weaknesses.",
+        ],
+      },
+      {
+        type: "p",
+        text: "If you recognize these challenges, another paid course may not be the immediate solution. You may need someone who can help you connect your existing knowledge to real professional expectations.",
+      },
+      {
+        type: "h2",
+        id: "why-the-best-tech-professionals-need-both-mentorship-and-training",
+        text: "Why the Best Tech Professionals Need Both Mentorship and Training",
+      },
+      {
+        type: "p",
+        text: "The debate should not be about choosing mentorship over training permanently. Both contribute to different aspects of professional development.",
+      },
+      {
+        type: "p",
+        text: "Training teaches you the tools. Mentorship helps you develop the judgment to use those tools effectively.",
+      },
+      {
+        type: "p",
+        text: "Imagine someone learning cloud engineering. Training introduces them to cloud architecture, virtual machines, networking, and infrastructure management. Mentorship helps them understand how to approach infrastructure challenges, evaluate deployment decisions, and communicate technical recommendations.",
+      },
+      {
+        type: "p",
+        text: "The same narrative applies to another tech skill, such as software development. A course may teach you how to build an application, but mentorship can help you understand code quality, debugging strategies, collaboration, and software development workflows.",
+      },
+      {
+        type: "p",
+        text: "This combination creates a more complete learning experience.",
+      },
+      {
+        type: "h2",
+        id: "how-the-eten-mentorship-programme-by-expervia-technologies-makes-a-difference",
+        text: "How the ETEN Mentorship Programme by Expervia Technologies Makes a Difference",
+      },
+      {
+        type: "p",
+        text: "Africa has no shortage of talented, ambitious young people. What many lack is guidance: someone who has walked the path, understands the industry, and can show them where to go next. The [ETEN Mentorship Programme](/mentorship), part of the Expervia Technologies Expert Network, was created to close that gap.",
+      },
+      {
+        type: "ul",
+        items: [
+          "**Learning from real experts:** Expervia is a Microsoft and Huawei partner with experienced engineers and consultants. Through ETEN, mentees can learn from professionals who work on AI, cloud, and cybersecurity projects for enterprises across Africa.",
+          "**Building skills employers value:** Technical knowledge is only the starting point. Mentorship helps you develop problem-solving habits, professional confidence, and a clear sense of direction, so you can apply what you know to real business challenges, not just pass exams.",
+          "**Opening doors to opportunity:** Many capable people are held back by limited networks, not by lack of ability. ETEN connects talent across the continent with training, community, and career opportunities, helping mentees get noticed and move forward.",
+          "**Supporting inclusion:** Initiatives such as [Women in Tech](/women-in-tech) show a commitment to widening access to the technology industry. When more people can take part, more voices can shape Africa’s digital future.",
+        ],
+      },
+      {
+        type: "h2",
+        id: "frequently-asked-questions",
+        text: "Frequently Asked Questions",
+      },
+      {
+        type: "h3",
+        id: "1-is-mentorship-better-than-training-for-a-tech-career",
+        text: "1. Is mentorship better than training for a tech career?",
+      },
+      {
+        type: "p",
+        text: "Neither is universally better. Training develops technical knowledge, while mentorship develops professional judgement, problem-solving habits, and career confidence. Combining both provides a more balanced learning experience.",
+      },
+      {
+        type: "h3",
+        id: "2-can-i-become-a-tech-professional-without-mentorship",
+        text: "2. Can I become a tech professional without mentorship?",
+      },
+      {
+        type: "p",
+        text: "Yes. Many professionals build successful careers through self-learning, formal education, and technical training. However, mentorship can provide guidance, constructive feedback, and professional insights that may otherwise take years to acquire independently.",
+      },
+      {
+        type: "h3",
+        id: "3-when-should-i-start-looking-for-a-tech-mentor",
+        text: "3. When should I start looking for a tech mentor?",
+      },
+      {
+        type: "p",
+        text: "You can seek mentorship at any stage of your technology journey. Beginners can benefit from career direction, while intermediate learners and aspiring professionals can gain valuable guidance on practical challenges and professional development.",
+      },
+      {
+        type: "h3",
+        id: "4-what-is-the-eten-mentorship-programme-by-expervia-technologies",
+        text: "4. What is the ETEN Mentorship Programme by Expervia Technologies?",
+      },
+      {
+        type: "p",
+        text: "ETEN is a mentorship programme by Expervia Technologies positioned around helping aspiring technology professionals develop beyond technical knowledge through professional guidance, stronger problem-solving abilities, and career confidence.",
+      },
+      {
+        type: "h3",
+        id: "5-should-i-take-a-technical-course-before-joining-a-mentorship-programme",
+        text: "5. Should I take a technical course before joining a mentorship programme?",
+      },
+      {
+        type: "p",
+        text: "Not necessarily. Your starting point depends on your existing knowledge and career goals. Training can establish technical foundations, while mentorship can help you identify learning priorities and develop professionally.",
+      },
+      {
+        type: "h2",
+        id: "take-the-next-step-in-your-tech-career-with-eten",
+        text: "Take the Next Step in Your Tech Career with ETEN",
+      },
+      {
+        type: "p",
+        text: "Completing another online course may teach you a new tool, but building a sustainable technology career requires more than technical knowledge. You also need the judgment to make decisions, the confidence to contribute and the problem-solving habits to handle challenges beyond the classroom.",
+      },
+      {
+        type: "p",
+        text: "Ready to take your tech career beyond certificates and tutorials? [Join the ETEN Mentorship Programme by Expervia Technologies](/mentorship/register?role=mentee).",
+      },
+    ],
+  },
+  {
+    slug: "women-in-tech-community-nigeria-benefits",
+    title: "7 Benefits of Joining a Women in Tech Community in Nigeria",
+    seoTitle: "7 Benefits of Joining a Women in Tech Community in Nigeria",
+    description:
+      "What a women in tech community in Nigeria should offer: practical learning, mentorship, a professional network, visibility, leadership and real opportunities.",
+    category: "Women in Tech",
+    publishedAt: "2026-11-30",
+    readMinutes: 7,
+    cta: {
+      eyebrow: "ETEN Women in Tech",
+      title: "Grow your tech career with women who have done it",
+      body: "Practical learning, mentorship, visibility and leadership development in a supportive community, run by Expervia Technologies.",
+      href: "/join?community=women-in-tech",
+      label: "Join ETEN Women in Tech",
+      secondaryHref: "/women-in-tech",
+      secondaryLabel: "About the programme",
+    },
+    blocks: [
+      {
+        type: "p",
+        text: "Choosing a career in technology is one thing; finding the right environment to grow in it is another. For women in Nigeria, joining a women-in-tech community can provide access to practical learning, professional guidance, industry connections, and opportunities that may be difficult to find independently.",
+      },
+      {
+        type: "p",
+        text: "The need for these support systems is clear. [According to UNESCO's Nigeria Global Hub](https://www.unesco.org/ethics-ai/en/global-hub/nigeria), women accounted for 36.6% of STEM graduates in 2021, but represented only 12.06% of engineering and technology enrolments. These figures highlight the importance of creating pathways that help more women enter, remain, and advance in technology.",
+      },
+      {
+        type: "p",
+        text: "However, not every community offers the same value. Some focus mainly on networking events, while others provide structured learning, mentorship, leadership development, and career support.",
+      },
+      {
+        type: "p",
+        text: "If you are comparing women-in-tech communities before joining one, here are seven benefits to consider and what to look for in a programme such as [ETEN Women in Tech by Expervia Technologies](/women-in-tech).",
+      },
+      {
+        type: "h2",
+        id: "1-practical-learning-that-builds-relevant-skills",
+        text: "1. Practical Learning That Builds Relevant Skills",
+      },
+      {
+        type: "p",
+        text: "A good women-in-tech community should help you move beyond discussing technology to understanding how it works in real situations.",
+      },
+      {
+        type: "p",
+        text: "Practical learning gives members opportunities to develop skills, explore technical concepts, and apply their knowledge to relevant challenges. This is especially valuable if you are a beginner who needs direction or a professional looking to develop new capabilities.",
+      },
+      {
+        type: "p",
+        text: "When comparing communities, look for opportunities to learn through practical activities, guided exercises, projects, and knowledge-sharing sessions. The learning experience should help you understand how to apply new skills, not simply introduce you to industry terminology.",
+      },
+      {
+        type: "p",
+        text: "**How ETEN fits:** ETEN Women in Tech places practical learning among its key development priorities. Its focus gives women an opportunity to build relevant knowledge while developing the confidence to apply what they learn.",
+      },
+      {
+        type: "h2",
+        id: "2-mentorship-and-guidance-from-people-with-experience",
+        text: "2. Mentorship and Guidance from People with Experience",
+      },
+      {
+        type: "p",
+        text: "Learning independently can leave you with unanswered questions. You may understand a technical concept but struggle to decide which career path to pursue, how to prepare for interviews, or how to navigate workplace challenges.",
+      },
+      {
+        type: "p",
+        text: "Mentorship helps bridge this gap. A mentor can share professional experiences, provide feedback, help you identify areas for improvement, and offer guidance when you face difficult decisions.",
+      },
+      {
+        type: "p",
+        text: "For women transitioning into technology, this support can make career development feel less uncertain. It can also help experienced professionals make more intentional decisions about their next career steps.",
+      },
+      {
+        type: "p",
+        text: "Before joining a community, find out whether mentorship is part of its activities and whether members have access to meaningful guidance.",
+      },
+      {
+        type: "p",
+        text: "**How ETEN fits:** ETEN emphasizes mentorship and professional guidance, helping women develop better judgment, approach challenges thoughtfully, and make informed decisions about their growth.",
+      },
+      {
+        type: "h2",
+        id: "3-a-professional-network-that-opens-doors",
+        text: "3. A Professional Network That Opens Doors",
+      },
+      {
+        type: "p",
+        text: "Your technical skills matter, but professional relationships can also influence your career opportunities.",
+      },
+      {
+        type: "p",
+        text: "A women-in-tech community connects you with people who have different experiences, specialisations, and professional interests. These connections can introduce you to new ideas, industry conversations, potential collaborators, and people who understand the challenges of building a career in technology.",
+      },
+      {
+        type: "p",
+        text: "A strong network can also help you learn about opportunities through professional referrals and recommendations.",
+      },
+      {
+        type: "p",
+        text: "When evaluating a community, consider whether it encourages meaningful interaction among members rather than simply adding people to a large online group. Look for active discussions, networking activities, and opportunities to connect with professionals.",
+      },
+      {
+        type: "p",
+        text: "**How ETEN fits:** ETEN recognizes the value of building a professional network. Its community-focused approach creates room for women to connect, exchange knowledge, and develop relationships that support long-term professional growth.",
+      },
+      {
+        type: "h2",
+        id: "4-greater-visibility-and-recognition",
+        text: "4. Greater Visibility and Recognition",
+      },
+      {
+        type: "p",
+        text: "Having the right skills does not automatically guarantee that people will notice your work. Visibility helps you demonstrate your abilities, share your ideas, and become more recognisable within your professional field.",
+      },
+      {
+        type: "p",
+        text: "A supportive community can create opportunities to participate in discussions, contribute to projects, speak at events, showcase achievements, and share professional experiences.",
+      },
+      {
+        type: "p",
+        text: "This exposure can be particularly useful for women who are building their portfolios, establishing their professional identities, or preparing to move into more senior roles.",
+      },
+      {
+        type: "p",
+        text: "When comparing communities, look at how they recognise members. Do they provide platforms for members to showcase their work, share insights, or participate in industry conversations?",
+      },
+      {
+        type: "p",
+        text: "**How ETEN fits:** ETEN includes visibility as an important part of professional development, encouraging women to become more confident in presenting their ideas, contributions, and capabilities.",
+      },
+      {
+        type: "h2",
+        id: "5-leadership-development-and-professional-confidence",
+        text: "5. Leadership Development and Professional Confidence",
+      },
+      {
+        type: "p",
+        text: "Career growth is not only about becoming better at technical tasks. It also involves learning how to communicate ideas, make decisions, manage responsibilities, and influence outcomes.",
+      },
+      {
+        type: "p",
+        text: "Leadership development helps women prepare for responsibilities beyond their current roles. It can strengthen communication, accountability, decision-making, and the confidence to take initiative.",
+      },
+      {
+        type: "p",
+        text: "This matters whether you want to become a team lead, manage a product, establish a technology business, or take on greater responsibility within an organization. It is important to choose a community that sees members as future leaders, not just learners. Look for opportunities to develop leadership skills and practise taking responsibility.",
+      },
+      {
+        type: "p",
+        text: "**How ETEN fits:** ETEN supports leadership development alongside technical and professional growth, helping women build the confidence and judgement needed to progress in their careers.",
+      },
+      {
+        type: "h2",
+        id: "6-collaboration-and-access-to-new-opportunities",
+        text: "6. Collaboration and Access to New Opportunities",
+      },
+      {
+        type: "p",
+        text: "Technology is built through collaboration. Developers work with designers, product managers collaborate with engineers, and data professionals work with teams across different industries.",
+      },
+      {
+        type: "p",
+        text: "Being part of a women-in-tech community allows you to learn how other professionals approach problems and explore opportunities to work together.",
+      },
+      {
+        type: "p",
+        text: "Collaboration can also help you gain experience outside your usual responsibilities. You may discover a new specialisation, contribute to a shared project, or develop relationships that lead to future professional opportunities.",
+      },
+      {
+        type: "p",
+        text: "When comparing communities, ask whether members have opportunities to collaborate and whether the organisation shares relevant career, training, or professional development opportunities.",
+      },
+      {
+        type: "p",
+        text: "**How ETEN fits:** ETEN makes collaboration and access to opportunities a priority in its development. Its approach encourages women to learn from one another, build connections, and become more prepared to recognise and pursue professional opportunities.",
+      },
+      {
+        type: "h2",
+        id: "7-a-supportive-space-where-women-can-grow",
+        text: "7. A Supportive Space Where Women Can Grow",
+      },
+      {
+        type: "p",
+        text: "Starting or advancing a career in technology can involve uncertainty. You may struggle with a new technical concept, experience rejection during a job search, or question whether you are progressing quickly enough.",
+      },
+      {
+        type: "p",
+        text: "A supportive community gives you people to learn with, ask questions, and share experiences. It can help reduce the isolation that sometimes comes with navigating a competitive industry.",
+      },
+      {
+        type: "p",
+        text: "However, a genuinely supportive environment should offer more than encouragement. It should promote constructive feedback, respect different experience levels, and make members feel comfortable contributing.",
+      },
+      {
+        type: "p",
+        text: "**How ETEN fits:** ETEN aims to provide a supportive environment where women can develop professionally, exchange knowledge, and build confidence as they navigate their technology careers.",
+      },
+      {
+        type: "h2",
+        id: "why-consider-the-eten-women-in-tech-programme",
+        text: "Why Consider the ETEN Women in Tech Programme?",
+      },
+      {
+        type: "p",
+        text: "If you are looking for more than a networking group, the ETEN Women in Tech Programme by Expervia Technologies brings together several important areas of professional development.",
+      },
+      {
+        type: "p",
+        text: "Its approach centres on practical learning, mentorship, professional guidance, networking, visibility, leadership development, collaboration, and access to opportunities. It also recognises the importance of providing a supportive space where women can develop confidence and grow professionally.",
+      },
+      {
+        type: "p",
+        text: "Whether you are beginning your technology journey, changing careers, or looking to become more established in the industry, ETEN offers a programme built around developing the knowledge, judgement, and professional capabilities needed for long-term growth.",
+      },
+      {
+        type: "p",
+        text: "If these are the areas you want to strengthen, consider joining ETEN Women in Tech and taking a more intentional approach to your professional development.",
+      },
+      {
+        type: "h2",
+        id: "frequently-asked-questions",
+        text: "Frequently Asked Questions",
+      },
+      {
+        type: "h3",
+        id: "1-why-should-women-join-a-women-in-tech-community",
+        text: "1. Why should women join a women-in-tech community?",
+      },
+      {
+        type: "p",
+        text: "Women-in-tech communities provide access to practical learning, mentorship, networking, collaboration, and professional support. They can also help members build confidence, increase visibility, and discover career opportunities.",
+      },
+      {
+        type: "h3",
+        id: "2-are-women-in-tech-communities-suitable-for-beginners",
+        text: "2. Are women-in-tech communities suitable for beginners?",
+      },
+      {
+        type: "p",
+        text: "Yes. Many communities welcome beginners, career switchers, students, and experienced professionals. However, check each community's entry requirements and activities to ensure they match your experience level.",
+      },
+      {
+        type: "h3",
+        id: "3-what-should-i-look-for-when-choosing-a-women-in-tech-community",
+        text: "3. What should I look for when choosing a women-in-tech community?",
+      },
+      {
+        type: "p",
+        text: "Prioritize practical learning, mentorship, active networking, leadership development, collaboration, visibility, and access to relevant opportunities. Also consider the community's culture, programme structure, and time commitment.",
+      },
+      {
+        type: "h3",
+        id: "4-can-joining-a-women-in-tech-community-help-me-get-a-job",
+        text: "4. Can joining a women-in-tech community help me get a job?",
+      },
+      {
+        type: "p",
+        text: "It can improve your access to professional connections, career guidance, and information about opportunities. However, joining a community does not guarantee employment. You still need relevant skills, practical experience, and a strong application.",
+      },
+      {
+        type: "h3",
+        id: "5-what-is-the-eten-women-in-tech-programme",
+        text: "5. What is the ETEN Women in Tech Programme?",
+      },
+      {
+        type: "p",
+        text: "The ETEN Women in Tech Programme by Expervia Technologies is a professional development initiative focused on helping women grow in technology through practical learning, mentorship, guidance, networking, leadership development, and a supportive community.",
+      },
+      {
+        type: "h2",
+        id: "take-the-next-step-in-your-tech-journey",
+        text: "Take the Next Step in Your Tech Journey",
+      },
+      {
+        type: "p",
+        text: "The right women-in-tech community should do more than give you a place to meet people. It should help you develop relevant skills, make better career decisions, build professional relationships, and prepare for new opportunities.",
+      },
+      {
+        type: "p",
+        text: "As you compare your options, look beyond membership numbers and social media activity. Consider the quality of learning, mentorship, support, and professional development available.",
+      },
+      {
+        type: "p",
+        text: "If you want an environment that brings these priorities together, [join the ETEN Women in Tech Programme](/join?community=women-in-tech) by Expervia Technologies and take the next step towards building a stronger career in technology.",
+      },
+    ],
+  },
+  {
+    slug: "tech-professional-network-nigeria",
+    title:
+      "Why Every Tech Professional in Nigeria Needs a Professional Network",
+    seoTitle: "Why Nigerian Tech Professionals Need a Professional Network",
+    description:
+      "How a professional network helps tech professionals in Nigeria learn, collaborate, gain visibility and lead, and how to build one that lasts.",
+    category: "Community",
+    publishedAt: "2026-11-30",
+    readMinutes: 4,
+    cta: {
+      eyebrow: "ETEN community",
+      title: "Build your network before you need it",
+      body: "Join professionals, students, trainers and founders across Nigeria's technology ecosystem in ETEN Pods and webinars.",
+      href: "/join",
+      label: "Join ETEN",
+      secondaryHref: "/events",
+      secondaryLabel: "See upcoming webinars",
+    },
+    blocks: [
+      {
+        type: "p",
+        text: "Technology careers are built on more than technical skills. The people you learn from, collaborate with, exchange ideas with, and connect with throughout your career can influence how quickly you grow, the opportunities you discover, and the impact you make.",
+      },
+      {
+        type: "p",
+        text: "For tech professionals in Nigeria, where the ecosystem continues to evolve across software development, fintech, [artificial intelligence (AI)](/solutions/ai), [cybersecurity](/solutions/cybersecurity), data and digital innovation, professional networking is becoming an important part of career development.",
+      },
+      {
+        type: "p",
+        text: "The [World Economic Forum's Future of Jobs Report 2025](https://www.weforum.org/publications/the-future-of-jobs-report-2025) identifies technological change as a major driver of workforce transformation, with AI, big data, cybersecurity, and technological literacy among the fastest-growing skills.",
+      },
+      {
+        type: "p",
+        text: "This makes having a professional network more valuable than simply collecting LinkedIn connections. A strong network gives you access to shared knowledge, meaningful collaborations, professional visibility, and leadership opportunities.",
+      },
+      {
+        type: "p",
+        text: "Whether you are a student, graduate, experienced professional, trainer, founder, or industry leader, the right community can help you stay relevant and grow.",
+      },
+      {
+        type: "h2",
+        id: "benefits-of-joining-a-professional-network-for-tech-professionals",
+        text: "Benefits of Joining a Professional Network for Tech Professionals",
+      },
+      {
+        type: "h3",
+        id: "1-knowledge-sharing-and-continuous-learning",
+        text: "1. Knowledge Sharing and Continuous Learning",
+      },
+      {
+        type: "p",
+        text: "A professional network gives you access to people with different experiences, expertise, and perspectives. Through discussions, webinars, and shared resources, members can learn about emerging technologies, industry trends, challenges, and solutions.",
+      },
+      {
+        type: "p",
+        text: "Knowledge sharing also allows you to contribute your own expertise, helping others while strengthening your professional reputation.",
+      },
+      {
+        type: "h3",
+        id: "2-collaboration-and-partnerships",
+        text: "2. Collaboration and Partnerships",
+      },
+      {
+        type: "p",
+        text: "Networking connects you with people whose skills complement yours. You can explore joint projects, share ideas, develop solutions, collaborate on business initiatives, and learn how others approach technical or professional challenges.",
+      },
+      {
+        type: "p",
+        text: "These relationships can create opportunities that are difficult to develop independently.",
+      },
+      {
+        type: "h3",
+        id: "3-professional-visibility-and-recognition",
+        text: "3. Professional Visibility and Recognition",
+      },
+      {
+        type: "p",
+        text: "Being part of a network gives you opportunities to showcase your expertise and participate in relevant industry conversations. Sharing insights, contributing to discussions, and collaborating with other members can help establish your professional identity.",
+      },
+      {
+        type: "p",
+        text: "Over time, consistent contributions can make your work and capabilities more visible to people within your industry.",
+      },
+      {
+        type: "h3",
+        id: "4-leadership-and-professional-development",
+        text: "4. Leadership and Professional Development",
+      },
+      {
+        type: "p",
+        text: "Professional networks can expose you to leadership experiences beyond your everyday responsibilities. Through discussions, community initiatives, knowledge-sharing sessions, and collaborative activities, you can strengthen communication, decision-making, and leadership skills.",
+      },
+      {
+        type: "p",
+        text: "You may also discover opportunities to mentor others, facilitate discussions or contribute to initiatives that support the wider tech ecosystem.",
+      },
+      {
+        type: "h2",
+        id: "how-to-join-and-build-a-valuable-professional-network",
+        text: "How to Join and Build a Valuable Professional Network",
+      },
+      {
+        type: "p",
+        text: "Joining a network is only the first step. The value you receive depends on how actively you participate and the relationships you build.",
+      },
+      {
+        type: "ul",
+        items: [
+          "**Start with a clear networking goal:** Decide whether you want to learn about emerging technologies, find collaborators, grow your business, develop leadership skills, meet mentors or explore career opportunities. Knowing what you want makes it easier to identify the right community.",
+          "**Look for a community with diverse professionals:** A network that includes experienced professionals, students, graduates, trainers, founders, and leaders creates opportunities to exchange perspectives across different career stages and specialisations.",
+          "**Participate consistently:** Attend webinars, join discussions, contribute your knowledge, ask relevant questions, and engage with other members. You do not need to be the most experienced person in the room to contribute something valuable.",
+          "**Build relationships before pitching:** Avoid treating networking as an immediate sales or job-search exercise. Learn about other members, offer useful insights, share resources, and identify ways to collaborate. Genuine relationships are more likely to develop into lasting professional connections.",
+        ],
+      },
+      {
+        type: "h2",
+        id: "join-eten-a-professional-network-built-for-tech-growth",
+        text: "Join ETEN: A Professional Network Built for Tech Growth",
+      },
+      {
+        type: "p",
+        text: "Building meaningful professional relationships requires the right environment. The [ETEN (Expervia Technologies Expert Network)](/join-eten) is a professional community designed to connect experienced professionals, students and graduates, trainers, leaders, and founders within the technology ecosystem.",
+      },
+      {
+        type: "p",
+        text: "Rather than limiting networking to introductions and contact exchanges, ETEN provides avenues for members to connect, exchange knowledge, and engage through its [Pods and webinars](/events).",
+      },
+      {
+        type: "h3",
+        id: "how-eten-pods-encourage-collaboration",
+        text: "How ETEN Pods Encourage Collaboration",
+      },
+      {
+        type: "p",
+        text: "ETEN Pods create opportunities for professionals to connect around shared interests, expertise, and professional goals. They encourage members to engage with one another, exchange perspectives, share knowledge, and explore collaborative possibilities.",
+      },
+      {
+        type: "p",
+        text: "For professionals who want more than passive membership, Pods provide an avenue to participate in discussions, connect with people in their field, and build relationships around common interests.",
+      },
+      {
+        type: "h3",
+        id: "how-eten-webinars-support-knowledge-sharing",
+        text: "How ETEN Webinars Support Knowledge Sharing",
+      },
+      {
+        type: "p",
+        text: "ETEN webinars provide opportunities for members to engage with relevant industry discussions, learn from shared experiences, and gain insights from professionals within the technology ecosystem.",
+      },
+      {
+        type: "p",
+        text: "These sessions can help members broaden their understanding of emerging developments, explore new perspectives, and engage with conversations that support their professional growth.",
+      },
+      {
+        type: "p",
+        text: "Together, Pods and webinars give members opportunities to learn, connect, and participate in the network rather than simply join it.",
+      },
+      {
+        type: "h2",
+        id: "frequently-asked-questions",
+        text: "Frequently Asked Questions",
+      },
+      {
+        type: "h3",
+        id: "1-why-is-networking-important-for-tech-professionals-in-nigeria",
+        text: "1. Why is networking important for tech professionals in Nigeria?",
+      },
+      {
+        type: "p",
+        text: "Networking helps tech professionals exchange knowledge, discover opportunities, connect with mentors, collaborate on projects, and build professional visibility. It also provides access to perspectives and experiences that can support career and business growth.",
+      },
+      {
+        type: "h3",
+        id: "2-who-can-join-eten-expervia-technologies-expert-network",
+        text: "2. Who can join ETEN (Expervia Technologies Expert Network)?",
+      },
+      {
+        type: "p",
+        text: "ETEN is designed for experienced professionals, students and graduates, trainers, leaders, and founders who want to connect, share knowledge, and grow within the technology ecosystem.",
+      },
+      {
+        type: "h3",
+        id: "3-what-are-eten-pods",
+        text: "3. What are ETEN Pods?",
+      },
+      {
+        type: "p",
+        text: "ETEN Pods are collaborative spaces within the network that provide members with opportunities to connect around shared interests and professional goals, exchange ideas, and collaborate.",
+      },
+      {
+        type: "h3",
+        id: "4-what-is-the-purpose-of-eten-webinars",
+        text: "4. What is the purpose of ETEN webinars?",
+      },
+      {
+        type: "p",
+        text: "ETEN webinars create opportunities for knowledge sharing, industry engagement, learning, and professional interaction through discussions and sessions relevant to the technology ecosystem.",
+      },
+      {
+        type: "h3",
+        id: "5-does-networking-only-benefit-people-looking-for-jobs",
+        text: "5. Does networking only benefit people looking for jobs?",
+      },
+      {
+        type: "p",
+        text: "No. Networking also benefits employed professionals, founders, trainers, students, business owners, and leaders. It supports knowledge exchange, partnerships, professional visibility, collaboration, and long-term career development.",
+      },
+      {
+        type: "h2",
+        id: "build-your-network-before-you-need-it",
+        text: "Build Your Network Before You Need It",
+      },
+      {
+        type: "p",
+        text: "A professional network is an investment in your career, knowledge, and future opportunities. The relationships you build today can help you navigate industry changes, develop new ideas, collaborate with others, and become more visible within the technology ecosystem.",
+      },
+      {
+        type: "p",
+        text: "Instead of waiting until you need a job, business partner, or mentor, start building meaningful relationships now.",
+      },
+      {
+        type: "p",
+        text: "[Join ETEN (Expervia Technologies Expert Network)](/join) to connect with professionals, participate in Pods, engage through webinars, share knowledge, and become part of a network that supports growth across Nigeria's technology ecosystem.",
+      },
+    ],
+  },
   {
     slug: "digital-hr-systems-nigerian-businesses",
     title:
@@ -1116,6 +2385,27 @@ export const POSTS: Post[] = [
     ],
   },
 ];
+
+/**
+ * Question and answer pairs from a post's "Frequently Asked Questions"
+ * section (an h2, then an h3 per question with the answer paragraphs after
+ * it), for FAQPage structured data. Empty when the post has none.
+ */
+export function postFaqs(post: Post): { question: string; answer: string }[] {
+  const out: { question: string; answer: string }[] = [];
+  let inFaq = false;
+  for (const b of post.blocks) {
+    if (b.type === "h2") inFaq = /frequently asked questions/i.test(b.text);
+    else if (!inFaq) continue;
+    else if (b.type === "h3")
+      out.push({ question: b.text.replace(/^\d+\.\s*/, ""), answer: "" });
+    else if (b.type === "p" && out.length) {
+      const last = out[out.length - 1];
+      last.answer = last.answer ? `${last.answer} ${b.text}` : b.text;
+    }
+  }
+  return out.filter((f) => f.answer);
+}
 
 export function getPost(slug: string): Post | undefined {
   return POSTS.find((p) => p.slug === slug);
