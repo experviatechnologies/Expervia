@@ -14,6 +14,8 @@ import {
   type PushOption,
 } from "@/components/shared/push-settings";
 import { getMutedPush } from "@/lib/pwa/push-actions";
+import { PublicProfileSettings } from "./public-profile-settings";
+import { siteConfig } from "@/config/site";
 
 const PUSH_OPTIONS: PushOption[] = [
   {
@@ -88,6 +90,7 @@ export default async function SettingsPage() {
     { data: blockRows },
     pushMuted,
     { data: presales },
+    { data: publicProfile },
   ] = await Promise.all([
     supabase
       .from("notification_preferences")
@@ -98,6 +101,12 @@ export default async function SettingsPage() {
     supabase
       .from("presales_profiles")
       .select("member_id")
+      .eq("member_id", member.id)
+      .maybeSingle(),
+    // Null until SQL 72 (public profiles) has run: the section stays hidden.
+    supabase
+      .from("profiles")
+      .select("public_handle, profile_public")
       .eq("member_id", member.id)
       .maybeSingle(),
   ]);
@@ -144,6 +153,26 @@ export default async function SettingsPage() {
           Settings
         </h1>
       </header>
+
+      {publicProfile?.public_handle && (
+        <section
+          id="public-profile"
+          className="bg-eten-panel border-eten-line mb-6 scroll-mt-6 rounded-2xl border p-6"
+        >
+          <h2 className="font-display text-body-lg text-eten-ink mb-1 font-bold">
+            Public profile
+          </h2>
+          <p className="text-eten-ink-muted mb-5 text-sm">
+            Your ETEN profile has its own page on the web, so clients, employers
+            and collaborators can find you.
+          </p>
+          <PublicProfileSettings
+            initialPublic={publicProfile.profile_public !== false}
+            initialHandle={publicProfile.public_handle as string}
+            siteUrl={siteConfig.url}
+          />
+        </section>
+      )}
 
       <section className="bg-eten-panel border-eten-line mb-6 rounded-2xl border p-6">
         <h2 className="font-display text-body-lg text-eten-ink mb-1 font-bold">
