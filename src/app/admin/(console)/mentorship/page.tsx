@@ -15,6 +15,9 @@ import {
 import { getCurrentManager } from "@/lib/supabase-server";
 import { isOperations } from "@/lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { fetchAllRows } from "@/lib/fetch-all";
+import { resolveDateRange, inRange } from "@/lib/eten/date-range";
+import { DateRangeFilter } from "../date-range-filter";
 import { ProspectsPanel, type Prospect } from "./prospects-panel";
 
 export const metadata: Metadata = {
@@ -45,10 +48,17 @@ type CircleRow = {
   capability_area_id: string | null;
 };
 
-export default async function AdminMentorshipPage() {
+export default async function AdminMentorshipPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ range?: string; from?: string; to?: string }>;
+}) {
   const manager = await getCurrentManager();
   if (!manager) redirect("/admin/login");
   if (!(await isOperations())) redirect("/dashboard");
+
+  // Date filter for the Pilot activity section (all time by default).
+  const range = resolveDateRange(await searchParams);
 
   const admin = getSupabaseAdmin();
 
@@ -99,7 +109,7 @@ export default async function AdminMentorshipPage() {
     { count: mentorCount },
     { count: graduationCount },
     { data: requestRows },
-    { count: sessionCount },
+    { data: sessionRows },
   ] = await Promise.all([
     memberIds.length
       ? admin
@@ -111,10 +121,14 @@ export default async function AdminMentorshipPage() {
       ? admin.from("capability_areas").select("id, label").in("id", areaIds)
       : Promise.resolve({ data: [] }),
     circleIds.length
-      ? admin
-          .from("circle_memberships")
-          .select("circle_id")
-          .in("circle_id", circleIds)
+      ? fetchAllRows((a, b) =>
+          admin
+            .from("circle_memberships")
+            .select("circle_id, enrolled_at")
+            .in("circle_id", circleIds)
+            .order("id")
+            .range(a, b),
+        )
       : Promise.resolve({ data: [] }),
     admin
       .from("mentor_profiles")
@@ -123,13 +137,23 @@ export default async function AdminMentorshipPage() {
       .from("recognition_events")
       .select("id", { count: "exact", head: true })
       .eq("badge_key", "circle_graduate"),
-    admin.from("mentorship_requests").select("status"),
+    fetchAllRows((a, b) =>
+      admin
+        .from("mentorship_requests")
+        .select("status, created_at")
+        .order("id")
+        .range(a, b),
+    ),
     circleIds.length
-      ? admin
-          .from("circle_sessions")
-          .select("id", { count: "exact", head: true })
-          .in("circle_id", circleIds)
-      : Promise.resolve({ count: 0 }),
+      ? fetchAllRows((a, b) =>
+          admin
+            .from("circle_sessions")
+            .select("session_date, created_at")
+            .in("circle_id", circleIds)
+            .order("id")
+            .range(a, b),
+        )
+      : Promise.resolve({ data: [] }),
   ]);
 
   const nameById = new Map(
@@ -142,13 +166,27 @@ export default async function AdminMentorshipPage() {
     (c) => c.status === "completed",
   ).length;
 
-  // Pilot activity: 1:1 requests, matches, sessions and Circle enrolments.
-  const requests = (requestRows ?? []) as { status: string }[];
+  // Pilot activity: 1:1 requests, matches, sessions and Circle enrolments,
+  // within the chosen date range. Requests are dated by when they were sent,
+  // sessions by the day they were held (falling back to when they were
+  // logged) and enrolments by when the mentee joined the Circle.
+  const requests = (
+    (requestRows ?? []) as { status: string; created_at: string }[]
+  ).filter((r) => inRange(range, r.created_at));
   const requestsSent = requests.length;
   const matches = requests.filter((r) => r.status === "accepted").length;
   const pendingRequests = requests.filter((r) => r.status === "pending").length;
-  const sessionsHeld = sessionCount ?? 0;
-  const enrolments = (cmRows ?? []).length;
+  const sessionsHeld = (
+    (sessionRows ?? []) as { session_date: string | null; created_at: string }[]
+  ).filter((s) =>
+    inRange(
+      range,
+      s.session_date ? `${s.session_date}T12:00:00Z` : s.created_at,
+    ),
+  ).length;
+  const enrolments = (
+    (cmRows ?? []) as { circle_id: string; enrolled_at: string }[]
+  ).filter((m) => inRange(range, m.enrolled_at)).length;
   const matchRate =
     requestsSent > 0 ? Math.round((matches / requestsSent) * 100) : 0;
 
@@ -332,20 +370,31 @@ export default async function AdminMentorshipPage() {
       </div>
 
       {/* Pilot activity */}
-      <section className="bg-eten-panel border-eten-line mb-6 flex flex-col gap-4 rounded-[18px] border p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5">
-            <h2 className="text-eten-ink text-[17px] font-bold">
-              Pilot activity
-            </h2>
-            <span className="bg-eten-accent-soft text-eten-accent rounded-full px-2.5 py-1 font-mono text-[11px] font-bold tracking-[0.06em] uppercase">
-              Pilot
+      <section
+        id="pilot-activity"
+        className="bg-eten-panel border-eten-line mb-6 flex scroll-mt-6 flex-col gap-4 rounded-[18px] border p-6"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-eten-ink text-[17px] font-bold">
+                Pilot activity
+              </h2>
+              <span className="bg-eten-accent-soft text-eten-accent rounded-full px-2.5 py-1 font-mono text-[11px] font-bold tracking-[0.06em] uppercase">
+                Pilot
+              </span>
+            </div>
+            <span className="text-eten-ink-muted text-[13px]">
+              {range.label} · {enrolments} mentee enrolment
+              {enrolments === 1 ? "" : "s"} across Circles
             </span>
           </div>
-          <span className="text-eten-ink-muted text-[13px]">
-            {enrolments} mentee enrolment{enrolments === 1 ? "" : "s"} across
-            Circles
-          </span>
+          <DateRangeFilter
+            active={range.key}
+            from={range.from}
+            to={range.to}
+            label="Pilot activity date range"
+          />
         </div>
         <div className="grid [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))] gap-3">
           <PilotBox label="1:1 requests" value={requestsSent} />

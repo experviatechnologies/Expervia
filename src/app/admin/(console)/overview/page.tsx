@@ -9,7 +9,6 @@ import {
   BadgeCheck,
   ArrowRight,
   UserPlus,
-  CalendarDays,
 } from "lucide-react";
 import { getCurrentManager } from "@/lib/supabase-server";
 import { isOperations } from "@/lib/auth";
@@ -17,6 +16,8 @@ import { timeAgo } from "@/lib/time";
 import { auditLabel, auditTone } from "@/lib/eten/audit-labels";
 import { toCsv } from "@/lib/csv";
 import { DownloadCsvButton } from "@/components/shared/download-csv-button";
+import { resolveDateRange } from "@/lib/eten/date-range";
+import { DateRangeFilter } from "../date-range-filter";
 import { getOverviewMetrics, getAppInstallStats } from "./metrics";
 
 export const metadata: Metadata = {
@@ -24,15 +25,40 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function AdminOverviewPage() {
+export default async function AdminOverviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ range?: string; from?: string; to?: string }>;
+}) {
   const manager = await getCurrentManager();
   if (!manager) redirect("/admin/login");
   if (!(await isOperations())) redirect("/dashboard");
 
-  const [{ counts, pods, verification, kyc, growth, recentActivity }, app] =
-    await Promise.all([getOverviewMetrics(), getAppInstallStats()]);
+  const range = resolveDateRange(await searchParams);
+  const ranged = range.key !== "all";
+  const [
+    {
+      counts,
+      period,
+      pods,
+      verification,
+      kyc,
+      growth,
+      growthUnit,
+      recentActivity,
+    },
+    app,
+  ] = await Promise.all([getOverviewMetrics(range), getAppInstallStats()]);
 
   const addedThisMonth = growth.length ? growth[growth.length - 1].added : 0;
+  const rangePhrase = ranged
+    ? range.key === "custom"
+      ? range.label
+      : range.label.toLowerCase()
+    : "last 8 months";
+  const signedInPct = counts.totalMembers
+    ? Math.round((period.signedIn / counts.totalMembers) * 100)
+    : 0;
   const activePct = counts.totalMembers
     ? Math.round((counts.activeMembers / counts.totalMembers) * 100)
     : 0;
@@ -56,12 +82,18 @@ export default async function AdminOverviewPage() {
           <p className="text-eten-ink-muted mt-1.5 text-[15px]">
             Community health at a glance.
           </p>
+          <p className="text-eten-faint mt-1 text-[12.5px]">
+            Showing activity for {ranged ? range.label : "all time"}. Total
+            members, pods, the review queue and installs always show today.
+          </p>
         </div>
-        <div className="flex flex-wrap gap-2.5">
-          <span className="border-eten-line text-eten-ink-muted inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold">
-            <CalendarDays className="size-4" strokeWidth={1.8} />
-            Last 8 months
-          </span>
+        <div className="flex flex-wrap items-start gap-2.5">
+          <DateRangeFilter
+            active={range.key}
+            from={range.from}
+            to={range.to}
+            label="Overview date range"
+          />
           <Link
             href="/admin/migration"
             className="bg-eten-accent inline-flex h-11 items-center gap-2 rounded-xl px-[18px] text-sm font-bold text-white transition-opacity hover:opacity-90"
@@ -101,7 +133,15 @@ export default async function AdminOverviewPage() {
       {/* KPI cards */}
       <div className="mb-4 grid [grid-template-columns:repeat(auto-fit,minmax(190px,1fr))] gap-4">
         <Kpi Icon={Users} label="Total members" value={counts.totalMembers}>
-          {addedThisMonth > 0 ? (
+          {ranged ? (
+            period.newMembers > 0 ? (
+              <>
+                <Chip>+{period.newMembers}</Chip> new in {rangePhrase}
+              </>
+            ) : (
+              `No new joins in ${rangePhrase}`
+            )
+          ) : addedThisMonth > 0 ? (
             <>
               <Chip>+{addedThisMonth}</Chip> new this month
             </>
@@ -109,10 +149,21 @@ export default async function AdminOverviewPage() {
             "No new joins this month"
           )}
         </Kpi>
-        <Kpi Icon={Activity} label="Active (30d)" value={counts.activeLast30}>
-          <Bar pct={recentPct} />
-          {recentPct}% signed in recently
-        </Kpi>
+        {ranged ? (
+          <Kpi
+            Icon={Activity}
+            label="Signed in (range)"
+            value={period.signedIn}
+          >
+            <Bar pct={signedInPct} />
+            {signedInPct}% of members
+          </Kpi>
+        ) : (
+          <Kpi Icon={Activity} label="Active (30d)" value={counts.activeLast30}>
+            <Bar pct={recentPct} />
+            {recentPct}% signed in recently
+          </Kpi>
+        )}
         <Kpi Icon={UserCheck} label="Signed in" value={counts.activeMembers}>
           <Bar pct={activePct} />
           {activePct}% ever
@@ -143,9 +194,9 @@ export default async function AdminOverviewPage() {
         <Card
           className="flex-[2_1_520px]"
           title="Member growth"
-          sub="New self-serve sign-ups (bars) vs total members (line) · last 8 months"
+          sub={`New self-serve sign-ups per ${growthUnit} (bars) vs total members (line) · ${rangePhrase}`}
         >
-          <GrowthChart data={growth} />
+          <GrowthChart data={growth} rangePhrase={rangePhrase} />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <p className="text-eten-faint text-xs">
               Bulk-migrated legacy members are excluded from the bars.
@@ -153,10 +204,18 @@ export default async function AdminOverviewPage() {
             {growth.length > 0 && (
               <DownloadCsvButton
                 csv={toCsv(
-                  ["Month", "New sign-ups", "Total members"],
+                  [
+                    growthUnit === "month"
+                      ? "Month"
+                      : growthUnit === "week"
+                        ? "Week starting"
+                        : "Day",
+                    "New sign-ups",
+                    "Total members",
+                  ],
                   growth.map((g) => [g.label, g.added, g.cumulative]),
                 )}
-                filename="eten-member-growth.csv"
+                filename={`eten-member-growth-${range.key === "custom" ? `${range.from}_${range.to}` : range.key}.csv`}
                 className="border-eten-line text-eten-ink-muted hover:text-eten-ink hover:bg-eten-panel-hi inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-[12.5px] font-semibold transition-colors"
               />
             )}
@@ -166,7 +225,11 @@ export default async function AdminOverviewPage() {
         <Card
           className="flex-[1_1_320px]"
           title="Verification funnel"
-          sub="Certification reviews"
+          sub={
+            ranged
+              ? `Certifications submitted in ${rangePhrase}`
+              : "Certification reviews"
+          }
           href="/admin/certifications"
           hrefLabel="Review queue"
         >
@@ -196,7 +259,7 @@ export default async function AdminOverviewPage() {
 
           <div className="border-eten-line-soft mt-4 border-t pt-4">
             <p className="text-eten-faint mb-2 font-mono text-[11px] font-bold tracking-[0.1em] uppercase">
-              Identity &amp; address (KYC)
+              Identity &amp; address (KYC){ranged ? " · in range" : ""}
             </p>
             <div className="grid grid-cols-3 gap-2">
               <KycStat value={kyc.identityVerified} label="ID verified" />
@@ -244,12 +307,20 @@ export default async function AdminOverviewPage() {
 
         <Card
           title="Recent activity"
-          sub="Latest moderation and admin actions"
+          sub={
+            ranged
+              ? `Latest moderation and admin actions · ${rangePhrase}`
+              : "Latest moderation and admin actions"
+          }
           href="/admin/audit"
           hrefLabel="Audit log"
         >
           {recentActivity.length === 0 ? (
-            <Empty>No recorded activity yet.</Empty>
+            <Empty>
+              {ranged
+                ? "No recorded activity in this range."
+                : "No recorded activity yet."}
+            </Empty>
           ) : (
             <div className="flex flex-col">
               {recentActivity.map((a) => {
@@ -495,8 +566,10 @@ function Empty({ children }: { children: React.ReactNode }) {
  */
 function GrowthChart({
   data,
+  rangePhrase,
 }: {
   data: { label: string; added: number; cumulative: number }[];
+  rangePhrase: string;
 }) {
   if (data.length === 0) return <Empty>No data yet.</Empty>;
 
@@ -523,6 +596,7 @@ function GrowthChart({
   const linePath = "M" + pts.join(" L");
   const areaPath = `M${x(0)},${baseY} L${pts.join(" L")} L${x(n - 1)},${baseY} Z`;
   const barW = Math.min(26, (innerW / n) * 0.42);
+  const labelEvery = Math.max(1, Math.ceil(n / 12));
   const ticks = [
     niceMax,
     Math.round((niceMax * 2) / 3),
@@ -535,7 +609,7 @@ function GrowthChart({
         viewBox={`0 0 ${W} ${H}`}
         className="h-auto w-full min-w-[440px]"
         role="img"
-        aria-label="Member growth over the last 8 months"
+        aria-label={`Member growth, ${rangePhrase}`}
       >
         {ticks.map((t) => (
           <g key={t}>
@@ -602,18 +676,21 @@ function GrowthChart({
           strokeWidth="3"
         />
 
-        {data.map((d, i) => (
-          <text
-            key={`lab-${i}`}
-            x={x(i)}
-            y={H - 8}
-            textAnchor="middle"
-            fontSize="12"
-            fill="var(--color-eten-faint)"
-          >
-            {d.label}
-          </text>
-        ))}
+        {data.map((d, i) =>
+          // Thin the axis labels so daily buckets don't overlap.
+          i % labelEvery !== 0 ? null : (
+            <text
+              key={`lab-${i}`}
+              x={x(i)}
+              y={H - 8}
+              textAnchor="middle"
+              fontSize="12"
+              fill="var(--color-eten-faint)"
+            >
+              {d.label}
+            </text>
+          ),
+        )}
       </svg>
 
       <div className="text-eten-faint mt-2 flex flex-wrap items-center gap-4 text-xs">
