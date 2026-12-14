@@ -17,6 +17,9 @@ import { siteConfig } from "@/config/site";
 import { Card } from "@/components/crm/ui";
 import { StatTile } from "@/components/crm/stat-tile";
 import { SendPanel } from "./send-panel";
+import { neverActivatedIds } from "@/lib/eten/manual-activation";
+import { ActivateAccountsButton } from "@/components/shared/activate-accounts-button";
+import { activateAccountsFromCrm } from "./activate-actions";
 
 export const metadata: Metadata = { title: "Activation emails" };
 
@@ -26,10 +29,13 @@ export default async function ActivationPage() {
   const session = await getCrmSession();
   if (!session) redirect("/signin?next=/crm/activation");
 
-  const [{ candidates, unsubscribed }, activated] = await Promise.all([
-    activationCandidates(),
-    activatedAfterEmail(),
-  ]);
+  const isOps = session.roles.includes("operations");
+  const [{ candidates, unsubscribed }, activated, neverActivated] =
+    await Promise.all([
+      activationCandidates(),
+      activatedAfterEmail(),
+      isOps ? neverActivatedIds() : Promise.resolve([]),
+    ]);
 
   const groups: Group[] = ["ad_lead", "registry", "general", "all"];
   const counts = Object.fromEntries(
@@ -87,6 +93,30 @@ export default async function ActivationPage() {
           detail="The emails working"
         />
       </div>
+
+      {isOps && neverActivated.length > 0 && (
+        <Card className="mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="max-w-2xl">
+              <h2 className="text-ink text-base font-bold">
+                Activate accounts by hand
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                {neverActivated.length} account
+                {neverActivated.length === 1 ? " has" : "s have"} never been
+                activated. Activate them now: each person is emailed that their
+                account is active, with a link to set a password. They count in
+                the member-details figures once they sign in themselves.
+              </p>
+            </div>
+            <ActivateAccountsButton
+              action={activateAccountsFromCrm}
+              bulkCount={neverActivated.length}
+              className="bg-brand-700 hover:bg-brand-800 inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold text-white disabled:opacity-50"
+            />
+          </div>
+        </Card>
+      )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[26rem_minmax(0,1fr)]">
         <Card title="Send">

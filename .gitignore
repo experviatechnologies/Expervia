@@ -47,3 +47,9 @@ ETEN_Phase1_PRD.pdf
 # CRM source data (real personal data, never commit)
 /CRM_Expervia/
 /New_Leads/
+
+# Member personal data exports (phones, emails): never commit
+docs/eten-incomplete-details.csv
+docs/ETEN_completed_matched_with_audit.xlsx
+docs/*.xlsx
+docs/*.csv

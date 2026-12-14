@@ -280,15 +280,17 @@ export async function getOverviewMetrics(
   // Real community = everyone except our own operations/staff logins.
   const members = (memberRows ?? []).filter((m) => m.role !== "operations");
   const totalMembers = members.length;
-  const activeMembers = members.filter(
-    (m) => m.status === "active" && m.claimed_at,
-  ).length;
   const suspendedMembers = members.filter(
     (m) => m.status === "suspended",
   ).length;
 
   // True recency: how many real members actually signed in within 30 days.
   const lastSignIn = await lastSignInById(admin);
+  // "Signed in" means they actually signed in: an account staff activated
+  // by hand doesn't count until its owner signs in (14 Dec 2026).
+  const activeMembers = members.filter(
+    (m) => m.status === "active" && m.claimed_at && lastSignIn.get(m.id),
+  ).length;
   const memberIdSet = new Set(members.map((m) => m.id));
   let activeLast30 = 0;
   let signedInInRange = 0;

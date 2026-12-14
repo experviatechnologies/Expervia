@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ActivateAccountsButton } from "@/components/shared/activate-accounts-button";
+import { activateAccountsFromCrm } from "../../activation/activate-actions";
 import { notFound, redirect } from "next/navigation";
 import {
   AlertTriangle,
@@ -409,6 +411,15 @@ function AccountCard({
             {account.signupSource === "mentorship" ? "Mentorship" : "ETEN"}
           </Field>
         </dl>
+        {isOps && account.status === "active" && !account.claimedAt && (
+          <div className="border-t border-[#f1eef8] py-3 sm:order-last sm:col-span-2">
+            <ActivateAccountsButton
+              action={activateAccountsFromCrm}
+              memberId={account.memberId}
+              className="bg-brand-700 hover:bg-brand-800 inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold text-white disabled:opacity-50"
+            />
+          </div>
+        )}
         <dl className="divide-y divide-[#f1eef8]">
           <Field label="Readiness level">{`V${account.vLevel}`}</Field>
           <Field label="Pods">

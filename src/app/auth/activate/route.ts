@@ -11,7 +11,11 @@ import { verifyActivationToken } from "@/lib/crm/activation";
  * password". Signing in activates the account (claim trigger, SQL 10).
  *
  *   invalid or expired token  -> sign-in page with an explanation
- *   already activated         -> sign-in page (nothing to do)
+ *   already signed in before  -> sign-in page (nothing to do)
+ *
+ * An account staff activated by hand (lib/eten/manual-activation.ts) is
+ * already marked activated but has no password yet, so it still gets the
+ * set-password link until the person has signed in once.
  */
 export const runtime = "nodejs";
 
@@ -38,7 +42,9 @@ export async function GET(request: NextRequest) {
   if (!member || !email || member.status !== "active") {
     return toSignin(request, "activation_expired");
   }
-  if (member.claimed_at) return toSignin(request, "already_active");
+  if (member.claimed_at && user.user?.last_sign_in_at) {
+    return toSignin(request, "already_active");
+  }
 
   const { data: link, error } = await admin.auth.admin.generateLink({
     type: "recovery",

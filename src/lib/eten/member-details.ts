@@ -1,7 +1,8 @@
 /**
- * The details every ETEN member must give before using the app (7 Nov 2026):
- * full name, phone, location, job title, years of experience, a CV and
- * consent to share them with their Pod Leaders and ETEN staff.
+ * The details every ETEN member is asked for (7 Nov 2026): full name, phone,
+ * location, job title, years of experience, a CV and consent to share them
+ * with their Pod Leaders and ETEN staff. All are required of members; job title
+ * and CV are left out of the admin completion figures (see NOT_COUNTED_DETAILS).
  * Pure helpers: safe for client and server.
  */
 
@@ -45,6 +46,21 @@ export function missingDetails(d: DetailsSnapshot): DetailKey[] {
   if (!d.hasCv) out.push("cv");
   if (!d.consentAt) out.push("consent");
   return out;
+}
+
+/**
+ * Management decision (14 Dec 2026): job title and CV are still REQUIRED of
+ * members (the details step and app gate ask for them as before), but for
+ * now they don't count toward "complete" in the admin dashboard figures.
+ */
+export const NOT_COUNTED_DETAILS: readonly DetailKey[] = ["jobTitle", "cv"];
+
+export const isCountedDetail = (k: DetailKey) =>
+  !NOT_COUNTED_DETAILS.includes(k);
+
+/** Missing details that count toward the dashboard's "complete" figure. */
+export function missingCounted(d: DetailsSnapshot): DetailKey[] {
+  return missingDetails(d).filter(isCountedDetail);
 }
 
 /**

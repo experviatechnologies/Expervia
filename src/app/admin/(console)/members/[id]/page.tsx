@@ -20,6 +20,8 @@ import { MemberVLevelControl } from "../member-vlevel-control";
 import { MentorshipIntentControl } from "../mentorship-intent-control";
 import { StaffRolesControl } from "../staff-roles-control";
 import { MfaResetControl } from "../mfa-reset-control";
+import { activateAccounts } from "../activation-actions";
+import { ActivateAccountsButton } from "@/components/shared/activate-accounts-button";
 import { AddEvidence } from "../add-evidence";
 import { AwardRecognition } from "../award-recognition";
 import { vLevelLabel } from "@/lib/eten/v-levels";
@@ -286,6 +288,21 @@ export default async function AdminMemberDetailPage({
             }
           />
         </dl>
+        {!member.claimed_at &&
+          member.status === "active" &&
+          member.role !== "operations" && (
+            <div className="border-eten-line-soft mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+              <p className="text-eten-ink-muted max-w-[520px] text-xs">
+                This person never activated their account. Activate it for them:
+                they are emailed that it is active, with a link to set a
+                password.
+              </p>
+              <ActivateAccountsButton
+                action={activateAccounts}
+                memberId={member.id}
+              />
+            </div>
+          )}
         <div className="border-eten-line-soft mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
           <div>
             <dt className="text-eten-faint font-mono text-[11px] tracking-wider uppercase">

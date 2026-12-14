@@ -39,6 +39,37 @@ const clean = (v: unknown) =>
   typeof v === "string" && v.trim() ? v.trim() : null;
 
 /**
+ * True when the member's years of experience is still the temporary
+ * management estimate (scripts/eten/backfill-member-details.mjs, 14 Dec 2026):
+ * an estimate was written and the member hasn't saved their own details or
+ * profile since. Hidden from public pages until then.
+ */
+async function hasEstimatedYears(memberId: string): Promise<boolean> {
+  const admin = getSupabaseAdmin();
+  const [{ data: estimate }, { data: ownSave }] = await Promise.all([
+    admin
+      .from("audit_log")
+      .select("created_at")
+      .eq("target_id", memberId)
+      .eq("action", "member_details_backfilled")
+      .eq("metadata->>years_experience_source", "management estimate")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    admin
+      .from("audit_log")
+      .select("created_at")
+      .eq("target_id", memberId)
+      .in("action", ["member.details_updated", "member.profile_updated"])
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  if (!estimate) return false;
+  return !ownSave || ownSave.created_at < estimate.created_at;
+}
+
+/**
  * Load a profile by handle, or null when it must not be shown: unknown
  * handle, switched off by the member, or the member is not active or has
  * never signed in (claimed). Reads through service_role (anon has no access
@@ -72,6 +103,7 @@ export const loadPublicProfile = cache(
       { data: certs },
       { data: recognitionRows },
       { data: mentor },
+      yearsEstimated,
     ] = await Promise.all([
       p.primary_specialization_pod_id
         ? admin
@@ -100,6 +132,7 @@ export const loadPublicProfile = cache(
         .select("mentor_status, handle")
         .eq("member_id", p.member_id)
         .maybeSingle(),
+      hasEstimatedYears(p.member_id),
     ]);
 
     const skills = (skillRows ?? [])
@@ -132,8 +165,11 @@ export const loadPublicProfile = cache(
       location: clean(p.location),
       bio: clean(p.bio),
       languages: (p.languages ?? []).filter(Boolean),
+      // A management estimate is never published as the member's own figure.
       yearsExperience:
-        typeof p.years_experience === "number" ? p.years_experience : null,
+        !yearsEstimated && typeof p.years_experience === "number"
+          ? p.years_experience
+          : null,
       industryExperience: clean(p.industry_experience),
       pod: pod ? { name: pod.name, slug: pod.slug } : null,
       skills,

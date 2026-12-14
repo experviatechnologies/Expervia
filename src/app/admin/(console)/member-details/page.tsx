@@ -11,6 +11,8 @@ import {
   NUDGE_COOLDOWN_DAYS,
 } from "@/lib/eten/details-report";
 import { NudgeButton } from "./nudge-button";
+import { activateAccounts } from "../members/activation-actions";
+import { ActivateAccountsButton } from "@/components/shared/activate-accounts-button";
 
 export const metadata: Metadata = { title: "Member Details" };
 
@@ -66,8 +68,9 @@ export default async function MemberDetailsPage() {
         </h1>
         <p className="text-eten-ink-muted mt-1 text-sm">
           Every member must give a phone number, location, job title, years of
-          experience and a CV before using ETEN. This shows who has, and lets
-          you remind those who haven&apos;t.
+          experience and a CV before using ETEN. For now, job title and CV
+          aren&apos;t counted toward &quot;complete&quot; in these figures. This
+          shows who has finished, and lets you remind those who haven&apos;t.
         </p>
       </header>
 
@@ -102,8 +105,9 @@ export default async function MemberDetailsPage() {
           <p className="text-eten-ink mt-1 text-3xl font-extrabold tabular-nums">
             {r.notActivated}
           </p>
-          <p className="text-eten-ink-muted text-xs">
-            Can&apos;t sign in yet: resend their invite from{" "}
+          <p className="text-eten-ink-muted mb-3 text-xs">
+            Never signed in. Activate them here (each is emailed a link to set a
+            password), or resend their invite from{" "}
             <Link
               href="/admin/members"
               className="text-eten-accent hover:underline"
@@ -112,7 +116,14 @@ export default async function MemberDetailsPage() {
             </Link>
             .
           </p>
+          <ActivateAccountsButton
+            action={activateAccounts}
+            bulkCount={r.notActivated}
+          />
         </div>
+        {/* "Activated, awaiting sign-in" card (r.awaitingSignIn) is hidden
+            for now at management's request (14 Dec 2026); the figure is still
+            computed in loadDetailsReport. Restore it when asked. */}
       </section>
 
       <div className="mb-6 flex flex-wrap items-center gap-3">

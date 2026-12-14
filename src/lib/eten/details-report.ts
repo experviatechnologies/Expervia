@@ -1,10 +1,16 @@
 import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase";
-import { missingDetails, type DetailKey } from "./member-details";
+import {
+  isCountedDetail,
+  missingDetails,
+  type DetailKey,
+} from "./member-details";
+import { awaitingFirstSignIn, loadAdminActivated } from "./manual-activation";
 
 /**
  * Member details completion for admins (7 Nov 2026): who has given the
- * required details (phone, location, job title, experience, CV, consent),
+ * required details (all required of members; job title and CV are left out of
+ * the "complete" figure since 14 Dec 2026, see NOT_COUNTED_DETAILS),
  * overall, by field and by pod, and who still needs a reminder. Counts active,
  * activated members only (operations accounts are exempt from the step;
  * members who never activated can't sign in to complete it).
@@ -29,6 +35,11 @@ export type DetailsReport = {
   total: number;
   complete: number;
   notActivated: number;
+  /**
+   * Activated by staff but not signed in themselves yet: left out of the
+   * completion figures until they do (management decision, 14 Dec 2026).
+   */
+  awaitingSignIn: number;
   missingByField: Record<DetailKey, number>;
   pods: {
     id: string;
@@ -76,56 +87,65 @@ export async function loadDetailsReport(): Promise<DetailsReport> {
   const since = new Date(
     Date.now() - NUDGE_COOLDOWN_DAYS * 86_400_000,
   ).toISOString();
-  const [members, profiles, contacts, memberships, pods, nudges, users] =
-    await Promise.all([
-      all((a, b) =>
-        admin
-          .from("members")
-          .select("id, status, role, claimed_at")
-          .order("id")
-          .range(a, b),
-      ),
-      all((a, b) =>
-        admin
-          .from("profiles")
-          .select(
-            "member_id, full_name, location, job_title, years_experience, resume_path",
-          )
-          .order("member_id")
-          .range(a, b),
-      ),
-      all((a, b) =>
-        admin
-          .from("member_contact")
-          .select("member_id, phone, consent_at")
-          .order("member_id")
-          .range(a, b),
-      ),
-      all((a, b) =>
-        admin
-          .from("pod_memberships")
-          .select("member_id, pod_id")
-          .order("member_id")
-          .order("pod_id")
-          .range(a, b),
-      ),
+  const [
+    members,
+    profiles,
+    contacts,
+    memberships,
+    pods,
+    nudges,
+    users,
+    adminActivated,
+  ] = await Promise.all([
+    all((a, b) =>
       admin
-        .from("pods")
-        .select("id, name, slug, is_main")
-        .eq("is_main", false)
-        .order("name"),
-      all((a, b) =>
-        admin
-          .from("audit_log")
-          .select("target_id, created_at")
-          .eq("action", "member.details_nudged")
-          .gte("created_at", since)
-          .order("created_at", { ascending: false })
-          .order("id")
-          .range(a, b),
-      ),
-      authUsers(admin),
-    ]);
+        .from("members")
+        .select("id, status, role, claimed_at")
+        .order("id")
+        .range(a, b),
+    ),
+    all((a, b) =>
+      admin
+        .from("profiles")
+        .select(
+          "member_id, full_name, location, job_title, years_experience, resume_path",
+        )
+        .order("member_id")
+        .range(a, b),
+    ),
+    all((a, b) =>
+      admin
+        .from("member_contact")
+        .select("member_id, phone, consent_at")
+        .order("member_id")
+        .range(a, b),
+    ),
+    all((a, b) =>
+      admin
+        .from("pod_memberships")
+        .select("member_id, pod_id")
+        .order("member_id")
+        .order("pod_id")
+        .range(a, b),
+    ),
+    admin
+      .from("pods")
+      .select("id, name, slug, is_main")
+      .eq("is_main", false)
+      .order("name"),
+    all((a, b) =>
+      admin
+        .from("audit_log")
+        .select("target_id, created_at")
+        .eq("action", "member.details_nudged")
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(a, b),
+    ),
+    authUsers(admin),
+    loadAdminActivated(),
+  ]);
 
   const profileBy = new Map(profiles.map((p) => [p.member_id as string, p]));
   const contactBy = new Map(contacts.map((c) => [c.member_id as string, c]));
@@ -163,6 +183,7 @@ export async function loadDetailsReport(): Promise<DetailsReport> {
   let total = 0;
   let complete = 0;
   let notActivated = 0;
+  let awaitingSignIn = 0;
 
   for (const m of members) {
     if (m.status !== "active" || m.role === "operations") continue;
@@ -170,11 +191,17 @@ export async function loadDetailsReport(): Promise<DetailsReport> {
       notActivated++;
       continue;
     }
-    total++;
     const id = m.id as string;
+    if (
+      awaitingFirstSignIn(adminActivated.get(id), users.get(id)?.lastSignIn)
+    ) {
+      awaitingSignIn++;
+      continue;
+    }
+    total++;
     const p = profileBy.get(id);
     const c = contactBy.get(id);
-    const missing = missingDetails({
+    const allMissing = missingDetails({
       fullName: (p?.full_name as string) ?? null,
       phone: (c?.phone as string) ?? null,
       location: (p?.location as string) ?? null,
@@ -183,6 +210,10 @@ export async function loadDetailsReport(): Promise<DetailsReport> {
       hasCv: Boolean(p?.resume_path),
       consentAt: (c?.consent_at as string) ?? null,
     });
+    // By-field counts cover every member and every detail, so the page still
+    // shows how many job titles and CVs are outstanding.
+    for (const k of allMissing) missingByField[k]++;
+    const missing = allMissing.filter(isCountedDetail);
     const memberPods = (podsOf.get(id) ?? []).filter((pid) =>
       podStats.has(pid),
     );
@@ -195,7 +226,6 @@ export async function loadDetailsReport(): Promise<DetailsReport> {
       complete++;
       continue;
     }
-    for (const k of missing) missingByField[k]++;
     const u = users.get(id);
     incomplete.push({
       id,
@@ -216,6 +246,7 @@ export async function loadDetailsReport(): Promise<DetailsReport> {
     total,
     complete,
     notActivated,
+    awaitingSignIn,
     missingByField,
     pods: podList
       .map((p) => ({ ...p, ...podStats.get(p.id)! }))

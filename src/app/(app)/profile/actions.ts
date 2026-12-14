@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getCurrentMember } from "@/lib/auth";
+import { writeAudit } from "@/lib/eten/audit";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 
 export type ProfileInput = {
@@ -96,6 +97,14 @@ export async function updateProfile(
   if (profileError) {
     return { error: "We couldn't save your profile. Please try again." };
   }
+  // Marks the member's own figures (e.g. years of experience) as theirs, so a
+  // temporary management estimate stops being hidden on their public page.
+  await writeAudit({
+    actorId: member.id,
+    action: "member.profile_updated",
+    targetType: "member",
+    targetId: member.id,
+  });
 
   // Keep the member joined to their primary pod (leaving pods lands in M2).
   if (primaryPodId) {
