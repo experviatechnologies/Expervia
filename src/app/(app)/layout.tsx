@@ -79,6 +79,9 @@ export default async function AppLayout({
         memberName={member.fullName}
         email={member.email}
         isOps={member.role === "operations"}
+        isPodLeader={pods.some(
+          (p) => p.role === "lead" || p.role === "co_lead",
+        )}
         badges={badges}
         pods={pods}
       />

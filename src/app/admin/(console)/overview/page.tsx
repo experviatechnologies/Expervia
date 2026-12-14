@@ -17,7 +17,7 @@ import { auditLabel, auditTone } from "@/lib/eten/audit-labels";
 import { toCsv } from "@/lib/csv";
 import { DownloadCsvButton } from "@/components/shared/download-csv-button";
 import { resolveDateRange } from "@/lib/eten/date-range";
-import { DateRangeFilter } from "../date-range-filter";
+import { DateRangeFilter } from "@/components/shared/date-range-filter";
 import { getOverviewMetrics, getAppInstallStats } from "./metrics";
 
 export const metadata: Metadata = {

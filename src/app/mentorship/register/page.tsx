@@ -21,6 +21,7 @@ import {
   authSubmitClass,
 } from "@/components/site/auth-shell";
 import { MntAuthShell } from "@/components/mentorship/mnt-auth-shell";
+import { ReferralInviteNote } from "@/components/shared/referral-invite-note";
 
 const DOMAINS = [
   { slug: "cloud-infrastructure", label: "Cloud & Infrastructure" },
@@ -167,6 +168,8 @@ function RegisterForm() {
                 desc="Lead a Circle once you are a verified mentor."
               />
             </div>
+
+            <ReferralInviteNote className="mt-6" />
 
             <form className="mt-6" onSubmit={handleSubmit} noValidate>
               {/* Honeypot: off-screen, real users never fill it. */}

@@ -99,6 +99,16 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  // Referral links in the /join?ref=CODE form go to the referral route, which
+  // checks the code and records the visit (a page can't set the cookie).
+  const ref = request.nextUrl.searchParams.get("ref");
+  if (rawPath === "/join" && ref && /^[A-Za-z0-9-]{4,20}$/.test(ref)) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/r/${ref.toUpperCase()}`;
+    url.searchParams.delete("ref");
+    return NextResponse.redirect(url);
+  }
+
   if (
     !onTrackerHost &&
     !onCrmHost &&
@@ -176,6 +186,7 @@ export async function proxy(request: NextRequest) {
     "/messages",
     "/notifications",
     "/settings",
+    "/referrals",
   ];
   const isMemberArea = MEMBER_PREFIXES.some(
     (p) => path === p || path.startsWith(`${p}/`),
@@ -287,6 +298,8 @@ export const config = {
     "/notifications/:path*",
     "/settings",
     "/settings/:path*",
+    "/referrals",
+    "/referrals/:path*",
     "/signin",
     "/join",
     "/forgot-password",

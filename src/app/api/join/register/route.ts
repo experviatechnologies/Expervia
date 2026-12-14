@@ -9,6 +9,7 @@ import {
 import { verifyTurnstile } from "@/lib/eten/turnstile";
 import { normalizePhone } from "@/lib/eten/member-details";
 import { saveSignupPhone } from "@/lib/eten/member-details-server";
+import { attributeSignup, referralTokenFrom } from "@/lib/eten/referrals";
 import { parseCommunityInterest } from "@/lib/eten/community-interest";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -147,6 +148,17 @@ export async function POST(request: Request) {
 
   // Prefill the "Your details" step; the members row exists via the trigger.
   if (link.user?.id) await saveSignupPhone(link.user.id, phone);
+
+  // Pod Leader referral (SQL 73): credit the leader whose link brought them,
+  // from the server's own record behind the referral cookie. Never blocks
+  // sign-up.
+  if (link.user?.id) {
+    await attributeSignup({
+      memberId: link.user.id,
+      email: email.toLowerCase(),
+      token: referralTokenFrom(request),
+    });
+  }
 
   const confirmUrl = `${origin}/auth/confirm?token_hash=${encodeURIComponent(
     link.properties.hashed_token,

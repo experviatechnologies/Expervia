@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JoinForm } from "./join-form";
+import { ReferralInviteNote } from "@/components/shared/referral-invite-note";
 import {
   COMMUNITY_INTERESTS,
   parseCommunityInterest,
@@ -79,6 +80,7 @@ export default async function JoinPage({
         </ol>
       }
     >
+      <ReferralInviteNote className="mb-6" />
       <JoinForm community={community} />
       <p className="border-brand-100 text-ink/70 mt-6 border-t pt-6 text-sm">
         Already a member?{" "}

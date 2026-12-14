@@ -13,6 +13,7 @@ import {
   MessageSquare,
   Settings,
   ShieldCheck,
+  UserPlus,
   UserRound,
   X,
   type LucideIcon,
@@ -78,12 +79,15 @@ export function AppNav({
   memberName,
   email,
   isOps,
+  isPodLeader = false,
   badges = {},
   pods = [],
 }: {
   memberName: string | null;
   email: string | null;
   isOps: boolean;
+  /** Leads or co-leads a specialist pod: has a referral link. */
+  isPodLeader?: boolean;
   badges?: Record<string, number>;
   pods?: NavPod[];
 }) {
@@ -191,6 +195,30 @@ export function AppNav({
                 </Link>
               );
             })}
+          </>
+        )}
+
+        {isPodLeader && (
+          <>
+            <div className="px-3 pt-5 pb-1.5">
+              <span className="text-eten-faint font-mono text-[10.5px] tracking-[.1em] uppercase">
+                Pod Leader
+              </span>
+            </div>
+            <Link
+              href="/referrals"
+              aria-current={
+                isActive(pathname, "/referrals") ? "page" : undefined
+              }
+              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                isActive(pathname, "/referrals")
+                  ? "bg-eten-accent-soft text-eten-accent"
+                  : "text-eten-ink-muted hover:bg-eten-hover hover:text-eten-ink"
+              }`}
+            >
+              <UserPlus className="size-[18px] shrink-0" strokeWidth={1.9} />
+              My referrals
+            </Link>
           </>
         )}
 

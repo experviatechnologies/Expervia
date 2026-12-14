@@ -25,6 +25,7 @@ import {
   ChevronRight,
   Bell,
   LifeBuoy,
+  Share2,
   type LucideIcon,
   BriefcaseBusiness,
   ClipboardCheck,
@@ -63,6 +64,7 @@ const GROUPS: NavGroup[] = [
         Icon: ClipboardCheck,
       },
       { label: "Pods", href: "/admin/pods", Icon: Boxes },
+      { label: "Referrals", href: "/admin/referrals", Icon: Share2 },
       { label: "Applications", href: "/admin/applications", Icon: FileText },
       {
         label: "Events",

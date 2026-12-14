@@ -17,7 +17,7 @@ import { isOperations } from "@/lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { fetchAllRows } from "@/lib/fetch-all";
 import { resolveDateRange, inRange } from "@/lib/eten/date-range";
-import { DateRangeFilter } from "../date-range-filter";
+import { DateRangeFilter } from "@/components/shared/date-range-filter";
 import { ProspectsPanel, type Prospect } from "./prospects-panel";
 
 export const metadata: Metadata = {
