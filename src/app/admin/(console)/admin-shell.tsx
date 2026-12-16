@@ -29,6 +29,7 @@ import {
   type LucideIcon,
   BriefcaseBusiness,
   ClipboardCheck,
+  Compass,
 } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
@@ -106,6 +107,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { label: "Send Email", href: "/admin/email", Icon: Mail },
       { label: "Skills Taxonomy", href: "/admin/taxonomy", Icon: Tags },
+      { label: "Career Paths", href: "/admin/careers", Icon: Compass },
       { label: "Migration", href: "/admin/migration", Icon: UserPlus },
       { label: "Audit Log", href: "/admin/audit", Icon: ScrollText },
     ],
