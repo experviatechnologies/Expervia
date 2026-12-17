@@ -14,7 +14,7 @@ import {
  * came out of the 9 Nov 2026 incident where some Gmail users never saw them.
  */
 
-export type Product = "eten" | "mentorship";
+export type Product = "eten" | "mentorship" | "talent";
 
 /** Copy for the confirmation email, by product and (for mentorship) role. */
 export function confirmationEmail(params: {
@@ -23,6 +23,28 @@ export function confirmationEmail(params: {
   product: Product;
   intent?: "mentor" | "mentee";
 }): { subject: string; content: EmailContent } {
+  if (params.product === "talent") {
+    return {
+      subject: "Confirm your email for ETEN Talent",
+      content: {
+        brand: "talent",
+        preview: "One click and your ETEN Talent account is ready.",
+        greeting: greetingFor(params.name),
+        paragraphs: [
+          "Thanks for joining ETEN Talent. Confirm your email address and your account will be ready.",
+          "Your account is also an ETEN account: the same email and password sign you in to ETEN, ETEN Academy and ETEN Talent.",
+        ],
+        cta: { label: "Confirm my email", url: params.url },
+        showLink: true,
+        smallPrint: [
+          'For your security, this link works once and expires after a short time. If it has expired, choose "Resend the confirmation email" on the ETEN sign-in page.',
+          "Didn't sign up? You can ignore this email. No account will be activated.",
+        ],
+        reason:
+          "You're receiving this because this address was used to sign up for ETEN Talent.",
+      },
+    };
+  }
   const mentorship = params.product === "mentorship";
   const intro = mentorship
     ? `Thanks for signing up to ETEN Mentorship${params.intent ? ` as a ${params.intent}` : ""}. Confirm your email address and your account will be ready.`

@@ -13,12 +13,13 @@ import { siteConfig } from "@/config/site";
  * who sent it and why, and a table layout that holds up in Outlook.
  */
 
-export type EmailBrand = "eten" | "mentorship" | "tracker";
+export type EmailBrand = "eten" | "mentorship" | "tracker" | "talent";
 
 const BRAND_NAME: Record<EmailBrand, string> = {
   eten: "ETEN",
   mentorship: "ETEN Mentorship",
   tracker: "ETEN Availability Tracker",
+  talent: "ETEN Talent",
 };
 
 const C = {

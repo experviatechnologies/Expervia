@@ -72,3 +72,28 @@ export async function saveSignupPhone(
   const error = insertError ?? fillError;
   if (error) console.error("signup phone save failed", error.message);
 }
+
+/**
+ * Phone, gender and consent given on the ETEN Talent sign-up form (SQL 79 adds
+ * member_contact.gender). The member ticked the consent box there, so
+ * consent_at is recorded now. Gender is private: never shown to employers.
+ */
+export async function saveTalentSignupDetails(
+  memberId: string,
+  phone: string,
+  gender: "female" | "male",
+): Promise<void> {
+  const admin = getSupabaseAdmin();
+  const { error } = await admin
+    .from("member_contact")
+    .upsert(
+      {
+        member_id: memberId,
+        phone,
+        gender,
+        consent_at: new Date().toISOString(),
+      },
+      { onConflict: "member_id" },
+    );
+  if (error) console.error("talent signup details save failed", error.message);
+}
