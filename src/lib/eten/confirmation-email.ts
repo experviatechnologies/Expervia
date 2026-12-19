@@ -14,7 +14,7 @@ import {
  * came out of the 9 Nov 2026 incident where some Gmail users never saw them.
  */
 
-export type Product = "eten" | "mentorship" | "talent";
+export type Product = "eten" | "mentorship" | "talent" | "academy";
 
 /** Copy for the confirmation email, by product and (for mentorship) role. */
 export function confirmationEmail(params: {
@@ -42,6 +42,28 @@ export function confirmationEmail(params: {
         ],
         reason:
           "You're receiving this because this address was used to sign up for ETEN Talent.",
+      },
+    };
+  }
+  if (params.product === "academy") {
+    return {
+      subject: "Confirm your email for ETEN Academy",
+      content: {
+        brand: "academy",
+        preview: "One click and your ETEN Academy account is ready.",
+        greeting: greetingFor(params.name),
+        paragraphs: [
+          "Thanks for joining ETEN Academy. Confirm your email address and your account will be ready.",
+          "Your account is also an ETEN account: the same email and password sign you in to ETEN, ETEN Academy and ETEN Talent.",
+        ],
+        cta: { label: "Confirm my email", url: params.url },
+        showLink: true,
+        smallPrint: [
+          "For your security, this link works once and expires after a short time. If it has expired, open it anyway and the page will offer to send a new one.",
+          "Didn't sign up? You can ignore this email. No account will be activated.",
+        ],
+        reason:
+          "You're receiving this because this address was used to sign up for ETEN Academy.",
       },
     };
   }
