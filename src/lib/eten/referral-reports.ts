@@ -251,6 +251,8 @@ export type MyReferral = {
   referredByMe: boolean;
   /** Set when someone else looks after them, or referred them. */
   stewardName: string | null;
+  /** Nobody looks after them yet (no Pod Leader in their pod so far). */
+  waitingForSteward: boolean;
   referrerName: string | null;
   checkIns: CheckIn[];
 };
@@ -375,6 +377,9 @@ export async function getMyReferrals(
           !isSteward && r.steward_member_id
             ? (names.get(r.steward_member_id) ?? "Pod Leader")
             : null,
+        // Referred by a member (SQL 108): a Pod Leader is assigned once the
+        // person is in a pod that has one.
+        waitingForSteward: !r.steward_member_id,
         referrerName:
           r.referrer_member_id !== memberId
             ? (names.get(r.referrer_member_id) ?? "ETEN member")
@@ -661,13 +666,15 @@ export async function getAdminReferrals(
         ? attentionReason(t, r.attributed_at, notes[0]?.at ?? null)
         : null;
     // Someone still on their way in whose steward has stepped down needs a
-    // new steward, whatever stage they are at.
-    if (
-      r.status === "active" &&
-      !isActiveReferral(s) &&
-      (!r.steward_member_id || !activeLeaders.has(r.steward_member_id))
-    )
-      attention = "Needs a new steward";
+    // new steward, whatever stage they are at. No steward at all is normal
+    // until they are in a pod (SQL 108 assigns their Pod Leader then); in a
+    // pod with no leader, an admin must pick one.
+    if (r.status === "active" && !isActiveReferral(s)) {
+      if (r.steward_member_id && !activeLeaders.has(r.steward_member_id))
+        attention = "Needs a new steward";
+      else if (!r.steward_member_id && s.has("pod_joined"))
+        attention = "No Pod Leader in their pod";
+    }
     return {
       stewardId: r.steward_member_id,
       stewardName: r.steward_member_id

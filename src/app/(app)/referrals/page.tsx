@@ -197,8 +197,9 @@ export default async function ReferralsPage({
                       <p className="text-eten-faint text-[12px]">
                         Signed up {shortDate(p.signedUpAt)}
                         {p.referrerName && ` · Referred by ${p.referrerName}`}
-                        {p.stewardName &&
-                          ` · Now looked after by ${p.stewardName}`}
+                        {p.stewardName && ` · Looked after by ${p.stewardName}`}
+                        {p.waitingForSteward &&
+                          " · A Pod Leader will look after them once they're in a pod"}
                       </p>
                     </div>
                     <StageDots reached={p.stages} />

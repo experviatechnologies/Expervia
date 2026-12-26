@@ -231,7 +231,7 @@ export default async function AdminReferralsPage({
       {data.attention.length > 0 && (
         <Section
           title={`Needs attention (${data.attention.length})`}
-          sub={`People stuck at one step for ${ATTENTION_DAYS} days or more with no check-in in that time, and people whose steward no longer leads a pod. Their steward sees the same list on My referrals.`}
+          sub={`People stuck at one step for ${ATTENTION_DAYS} days or more with no check-in in that time, people whose steward no longer leads a pod, and people in a pod with no leader. Their steward sees the same list on My referrals.`}
         >
           <Table
             head={["Member", "Looked after by", "Why", "Last check-in", ""]}
@@ -387,7 +387,9 @@ export default async function AdminReferralsPage({
                   )}
                   {r.stewardId !== r.referrerId && (
                     <span className="text-eten-faint block text-[11.5px]">
-                      Looked after by {r.stewardName ?? "nobody"}
+                      {r.stewardName
+                        ? `Looked after by ${r.stewardName}`
+                        : "No steward yet"}
                     </span>
                   )}
                 </Td>
