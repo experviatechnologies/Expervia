@@ -19,6 +19,8 @@ import {
   type Completeness,
 } from "@/lib/eten/profile-completeness";
 import { membershipStage } from "@/lib/eten/membership";
+import { getReferralSummary } from "@/lib/eten/referral-reports";
+import { ReferralCard } from "./referral-card";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -44,26 +46,32 @@ export default async function DashboardPage() {
   const firstName = member.fullName?.trim().split(/\s+/)[0] ?? "there";
   const supabase = await createSupabaseServerClient();
 
-  const [{ data: me }, { data: verifiedIdentity }, { data: podRows }] =
-    await Promise.all([
-      supabase
-        .from("members")
-        .select("membership_id, validated_at, status")
-        .eq("id", member.id)
-        .maybeSingle(),
-      supabase
-        .from("member_verifications")
-        .select("id")
-        .eq("member_id", member.id)
-        .eq("kind", "identity")
-        .eq("status", "verified")
-        .limit(1)
-        .maybeSingle(),
-      supabase
-        .from("pod_memberships")
-        .select("pods(name, slug, is_main)")
-        .eq("member_id", member.id),
-    ]);
+  const [
+    { data: me },
+    { data: verifiedIdentity },
+    { data: podRows },
+    referral,
+  ] = await Promise.all([
+    supabase
+      .from("members")
+      .select("membership_id, validated_at, status")
+      .eq("id", member.id)
+      .maybeSingle(),
+    supabase
+      .from("member_verifications")
+      .select("id")
+      .eq("member_id", member.id)
+      .eq("kind", "identity")
+      .eq("status", "verified")
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("pod_memberships")
+      .select("pods(name, slug, is_main)")
+      .eq("member_id", member.id),
+    // Every member's own referral link (SQL 107); null until they have one.
+    getReferralSummary(member.id).catch(() => null),
+  ]);
 
   const validated = Boolean(me?.validated_at);
   const stage = membershipStage(
@@ -240,6 +248,8 @@ export default async function DashboardPage() {
             </div>
           </section>
         </div>
+
+        {referral && <ReferralCard summary={referral} />}
 
         {/* Your pods */}
         {myPods.length > 0 && (

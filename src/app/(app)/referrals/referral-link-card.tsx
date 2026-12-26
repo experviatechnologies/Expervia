@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Check, Copy, Link2, MessageCircle } from "lucide-react";
 
-function CopyRow({ label, url }: { label: string; url: string }) {
+/** A link in a read-only box with a Copy button. */
+export function CopyRow({ label, url }: { label: string; url: string }) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -80,7 +81,7 @@ export function ReferralLinkCard({
       </div>
 
       {suspended ? (
-        <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
+        <p className="border-trk-warn/30 bg-trk-warn-soft text-trk-warn rounded-xl border px-4 py-3 text-sm">
           {roleRemoved ? (
             <>
               You no longer lead a pod, so your link is paused and new sign-ups

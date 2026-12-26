@@ -270,6 +270,48 @@ export type MyReferrals = {
   people: MyReferral[];
 };
 
+export type ReferralSummary = {
+  code: string;
+  status: "active" | "suspended";
+  /** Paused automatically (account not active, or the old leader rule). */
+  autoPaused: boolean;
+  url: string;
+  signedUp: number;
+  activeReferrals: number;
+  underReview: number;
+};
+
+/**
+ * The dashboard card: the member's own link and all-time counts of the
+ * people they referred (credit = referred by). Null if they have no link.
+ */
+export async function getReferralSummary(
+  memberId: string,
+): Promise<ReferralSummary | null> {
+  const admin = getSupabaseAdmin();
+  const { data: code } = await admin
+    .from("referral_codes")
+    .select("code, status, status_reason")
+    .eq("member_id", memberId)
+    .maybeSingle();
+  if (!code) return null;
+
+  const rows = await loadAttributions({ referrerId: memberId });
+  const f = tally(rows, await loadStages(rows.map((r) => r.id)));
+  return {
+    code: code.code,
+    status: code.status,
+    autoPaused:
+      code.status === "suspended" &&
+      (code.status_reason === "Pod Leader role removed" ||
+        code.status_reason === "Account not active"),
+    url: referralUrl(code.code),
+    signedUp: f.registered,
+    activeReferrals: f.activeReferrals,
+    underReview: f.underReview,
+  };
+}
+
 /**
  * Everything the "My referrals" page shows. The leader is always the signed-in
  * member (passed in by the page from the session), never a request parameter.
