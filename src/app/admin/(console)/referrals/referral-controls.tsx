@@ -111,45 +111,36 @@ export function ReferralStatusButtons({
 /** Move a referral to another Pod Leader. */
 export function ReassignReferral({
   attributionId,
-  currentReferrerId,
   leaders,
 }: {
   attributionId: string;
   currentReferrerId: string;
-  leaders: { id: string; name: string }[];
+  leaders: ReferrerOption[];
 }) {
   const { pending, error, run } = useRun();
   const [to, setTo] = useState("");
-  const options = leaders.filter((l) => l.id !== currentReferrerId);
-  if (options.length === 0) return null;
+  const listId = `referrers-${attributionId}`;
   return (
     <div>
       <div className="flex flex-wrap items-center gap-1.5">
-        <select
-          aria-label="Move credit to"
+        <input
+          aria-label="Move credit to (email or referral code)"
+          placeholder="Move credit to: email or code"
           value={to}
+          list={listId}
           onChange={(e) => setTo(e.target.value)}
-          className={field + " h-8 text-[12.5px]"}
-        >
-          <option value="">Move credit to…</option>
-          {options.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.name}
-            </option>
-          ))}
-        </select>
+          className={field + " h-8 w-[220px] text-[12.5px]"}
+        />
+        <ReferrerSuggestions id={listId} leaders={leaders} />
         <button
           type="button"
           className={btn}
-          disabled={pending || !to}
+          disabled={pending || !to.trim()}
           onClick={() => {
-            const leader = options.find((l) => l.id === to);
-            const reason = askReason(
-              `Give this referral to ${leader?.name ?? "this leader"}?`,
-            );
+            const reason = askReason(`Give this referral to ${to.trim()}?`);
             if (reason === null) return;
             run(() =>
-              reassignReferral({ attributionId, newReferrerId: to, reason }),
+              reassignReferral({ attributionId, newReferrer: to, reason }),
             );
           }}
         >
@@ -158,6 +149,27 @@ export function ReassignReferral({
       </div>
       <ErrorText error={error} />
     </div>
+  );
+}
+
+export type ReferrerOption = { id: string; name: string; code: string };
+
+/** Pod Leaders' codes as suggestions; any member's email or code works. */
+function ReferrerSuggestions({
+  id,
+  leaders,
+}: {
+  id: string;
+  leaders: ReferrerOption[];
+}) {
+  return (
+    <datalist id={id}>
+      {leaders.map((l) => (
+        <option key={l.id} value={l.code}>
+          {l.name} (Pod Leader)
+        </option>
+      ))}
+    </datalist>
   );
 }
 
@@ -220,14 +232,10 @@ export function ReferralCodeToggle({
 }
 
 /** Credit a leader by hand with a member the link missed. */
-export function ManualCreditForm({
-  leaders,
-}: {
-  leaders: { id: string; name: string }[];
-}) {
+export function ManualCreditForm({ leaders }: { leaders: ReferrerOption[] }) {
   const { pending, error, run } = useRun();
   const [email, setEmail] = useState("");
-  const [leaderId, setLeaderId] = useState("");
+  const [referrer, setReferrer] = useState("");
   const [reason, setReason] = useState("");
   const [saved, setSaved] = useState(false);
 
@@ -240,11 +248,12 @@ export function ManualCreditForm({
         run(async () => {
           const res = await creditReferral({
             memberEmail: email,
-            leaderId,
+            referrer,
             reason,
           });
           if (res.ok) {
             setEmail("");
+            setReferrer("");
             setReason("");
             setSaved(true);
           }
@@ -264,20 +273,16 @@ export function ManualCreditForm({
           />
         </label>
         <label className="text-eten-ink-muted flex flex-col gap-1 text-[12px] font-semibold">
-          Pod Leader
-          <select
+          Credit to (their email or referral code)
+          <input
             required
-            value={leaderId}
-            onChange={(e) => setLeaderId(e.target.value)}
+            value={referrer}
+            list="manual-credit-referrers"
+            onChange={(e) => setReferrer(e.target.value)}
+            placeholder="e.g. ada@example.com or ET-7KQ3MX"
             className={field}
-          >
-            <option value="">Choose…</option>
-            {leaders.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
+          />
+          <ReferrerSuggestions id="manual-credit-referrers" leaders={leaders} />
         </label>
       </div>
       <label className="text-eten-ink-muted flex flex-col gap-1 text-[12px] font-semibold">

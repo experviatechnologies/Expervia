@@ -545,7 +545,7 @@ export default async function AdminReferralsPage({
       {/* Manual credit */}
       <Section
         title="Credit a referral by hand"
-        sub="For someone a Pod Leader brought in whose sign-up the link missed, for example they joined on another phone. Only for people who joined after referral links started."
+        sub="For someone a member or Pod Leader brought in whose sign-up the link missed, for example they joined on another phone. Credit anyone with a working link by their email or referral code. Only for people who joined after referral links started."
       >
         <div className="max-w-[640px]">
           <ManualCreditForm leaders={data.leaderOptions} />

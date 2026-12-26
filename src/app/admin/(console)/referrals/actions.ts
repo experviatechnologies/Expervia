@@ -4,7 +4,12 @@ import { revalidatePath } from "next/cache";
 import { getCurrentMember, isOperations } from "@/lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { writeAudit } from "@/lib/eten/audit";
-import { canRefer, canonicalEmail, podLeaderIds } from "@/lib/eten/referrals";
+import {
+  canRefer,
+  canonicalEmail,
+  cleanReferralCode,
+  podLeaderIds,
+} from "@/lib/eten/referrals";
 
 /**
  * Referral corrections (step 5). Operations only. Every change needs a
@@ -80,10 +85,77 @@ export async function setReferralStatus(input: {
   return done();
 }
 
-/** Give a referral to a different Pod Leader. */
+/** A member's id from their email (exact, then the same mailbox). */
+async function memberIdByEmail(raw: string): Promise<string | null> {
+  const email = raw.trim().toLowerCase();
+  const admin = getSupabaseAdmin();
+  for (let page = 1; page <= 50; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({
+      page,
+      perPage: 1000,
+    });
+    if (error || !data?.users?.length) return null;
+    const hit =
+      data.users.find((u) => u.email?.toLowerCase() === email) ??
+      data.users.find(
+        (u) => u.email && canonicalEmail(u.email) === canonicalEmail(email),
+      );
+    if (hit) return hit.id;
+    if (data.users.length < 1000) return null;
+  }
+  return null;
+}
+
+/**
+ * Who gets the credit, from what staff typed: an email address or a
+ * referral code (PL-... or ET-...). Since SQL 107 any member with a working
+ * link can be credited, not only Pod Leaders.
+ */
+async function resolveReferrer(
+  raw: string,
+): Promise<
+  { ok: true; memberId: string; codeId: string } | { ok: false; error: string }
+> {
+  const value = String(raw ?? "").trim();
+  if (!value)
+    return { ok: false, error: "Enter the referrer's email or referral code." };
+  const admin = getSupabaseAdmin();
+
+  let memberId: string | null = null;
+  if (value.includes("@")) {
+    memberId = await memberIdByEmail(value);
+    if (!memberId)
+      return { ok: false, error: "No member found with that email address." };
+  } else {
+    const code = cleanReferralCode(value);
+    const { data: byCode } = code
+      ? await admin
+          .from("referral_codes")
+          .select("member_id")
+          .eq("code", code)
+          .maybeSingle()
+      : { data: null };
+    if (!byCode) return { ok: false, error: "No referral link has that code." };
+    memberId = byCode.member_id as string;
+  }
+
+  const { data: link } = await admin
+    .from("referral_codes")
+    .select("id, status")
+    .eq("member_id", memberId)
+    .maybeSingle();
+  if (!link || link.status !== "active" || !(await canRefer(memberId)))
+    return {
+      ok: false,
+      error: "That person doesn't have a working referral link.",
+    };
+  return { ok: true, memberId, codeId: link.id };
+}
+
+/** Give a referral to a different member (a Pod Leader or anyone else). */
 export async function reassignReferral(input: {
   attributionId: string;
-  newReferrerId: string;
+  newReferrer: string;
   reason: string;
 }): Promise<ActionResult> {
   const g = await gate(input.reason);
@@ -96,37 +168,44 @@ export async function reassignReferral(input: {
     .eq("id", input.attributionId)
     .maybeSingle();
   if (!row) return { ok: false, error: "Referral not found." };
-  if (row.referrer_member_id === input.newReferrerId)
-    return { ok: false, error: "That leader already has this referral." };
-  if (row.referred_member_id === input.newReferrerId)
+  const to = await resolveReferrer(input.newReferrer);
+  if (!to.ok) return to;
+  const newReferrerId = to.memberId;
+  if (row.referrer_member_id === newReferrerId)
+    return { ok: false, error: "That person already has this referral." };
+  if (row.referred_member_id === newReferrerId)
     return { ok: false, error: "A member can't be their own referrer." };
 
-  const { data: code } = await admin
-    .from("referral_codes")
-    .select("id, status")
-    .eq("member_id", input.newReferrerId)
-    .maybeSingle();
+  // If the old referrer looked after them (or nobody did), the steward
+  // follows the SQL 108 rule for the new referrer: a Pod Leader looks after
+  // their own people; otherwise the person's own Pod Leader does.
+  let stewardChange: {
+    steward_member_id: string | null;
+    steward_assigned_at: string | null;
+  } | null = null;
   if (
-    !code ||
-    code.status !== "active" ||
-    !(await podLeaderIds()).has(input.newReferrerId)
-  )
-    return { ok: false, error: "That person isn't a current Pod Leader." };
+    row.steward_member_id === row.referrer_member_id ||
+    !row.steward_member_id
+  ) {
+    let steward: string | null = newReferrerId;
+    if (!(await podLeaderIds()).has(newReferrerId)) {
+      const { data } = await admin.rpc("pod_steward_for", {
+        p_member: row.referred_member_id,
+      });
+      steward = (data as string | null) ?? null;
+    }
+    stewardChange = {
+      steward_member_id: steward,
+      steward_assigned_at: steward ? new Date().toISOString() : null,
+    };
+  }
 
   const { error } = await admin
     .from("referral_attributions")
     .update({
-      referrer_member_id: input.newReferrerId,
-      code_id: code.id,
-      // The person moves with the credit unless someone else already
-      // looks after them.
-      ...(row.steward_member_id === row.referrer_member_id ||
-      !row.steward_member_id
-        ? {
-            steward_member_id: input.newReferrerId,
-            steward_assigned_at: new Date().toISOString(),
-          }
-        : {}),
+      referrer_member_id: newReferrerId,
+      code_id: to.codeId,
+      ...(stewardChange ?? {}),
       reviewed_by: g.me.id,
       reviewed_at: new Date().toISOString(),
       review_reason: input.reason.trim(),
@@ -143,21 +222,22 @@ export async function reassignReferral(input: {
     metadata: {
       attribution: row.id,
       from: row.referrer_member_id,
-      to: input.newReferrerId,
+      to: newReferrerId,
+      ...(stewardChange ? { steward: stewardChange.steward_member_id } : {}),
     },
   });
   return done();
 }
 
 /**
- * Credit a Pod Leader with a member by hand, for a sign-up the link missed
+ * Credit a member (a Pod Leader or anyone with a working link) by hand, for a sign-up the link missed
  * (for example they joined from another device). Only for members who
  * joined after referrals started and have no referral yet: there is no
  * credit for people brought in before the system (management decision).
  */
 export async function creditReferral(input: {
   memberEmail: string;
-  leaderId: string;
+  referrer: string;
   reason: string;
 }): Promise<ActionResult> {
   const g = await gate(input.reason);
@@ -167,61 +247,34 @@ export async function creditReferral(input: {
     return { ok: false, error: "Enter the member's email address." };
 
   const admin = getSupabaseAdmin();
-  // Find the member by email (exact, then same mailbox).
-  let memberId: string | null = null;
-  for (let page = 1; page <= 50 && !memberId; page++) {
-    const { data, error } = await admin.auth.admin.listUsers({
-      page,
-      perPage: 1000,
-    });
-    if (error || !data?.users?.length) break;
-    const hit =
-      data.users.find((u) => u.email?.toLowerCase() === email) ??
-      data.users.find(
-        (u) => u.email && canonicalEmail(u.email) === canonicalEmail(email),
-      );
-    if (hit) memberId = hit.id;
-    if (data.users.length < 1000) break;
-  }
+  const memberId = await memberIdByEmail(email);
   if (!memberId)
     return { ok: false, error: "No member found with that email address." };
-  if (memberId === input.leaderId)
-    return { ok: false, error: "A leader can't be credited with themselves." };
+  const to = await resolveReferrer(input.referrer);
+  if (!to.ok) return to;
+  const referrerId = to.memberId;
+  if (memberId === referrerId)
+    return { ok: false, error: "A member can't be credited with themselves." };
 
-  const [
-    { data: code },
-    { data: existing },
-    { data: member },
-    { data: first },
-  ] = await Promise.all([
-    admin
-      .from("referral_codes")
-      .select("id, status")
-      .eq("member_id", input.leaderId)
-      .maybeSingle(),
-    admin
-      .from("referral_attributions")
-      .select("id")
-      .eq("referred_member_id", memberId)
-      .maybeSingle(),
-    admin
-      .from("members")
-      .select("created_at, role")
-      .eq("id", memberId)
-      .maybeSingle(),
-    admin
-      .from("referral_codes")
-      .select("created_at")
-      .order("created_at")
-      .limit(1)
-      .maybeSingle(),
-  ]);
-  if (
-    !code ||
-    code.status !== "active" ||
-    !(await podLeaderIds()).has(input.leaderId)
-  )
-    return { ok: false, error: "That person isn't a current Pod Leader." };
+  const [{ data: existing }, { data: member }, { data: first }] =
+    await Promise.all([
+      admin
+        .from("referral_attributions")
+        .select("id")
+        .eq("referred_member_id", memberId)
+        .maybeSingle(),
+      admin
+        .from("members")
+        .select("created_at, role")
+        .eq("id", memberId)
+        .maybeSingle(),
+      admin
+        .from("referral_codes")
+        .select("created_at")
+        .order("created_at")
+        .limit(1)
+        .maybeSingle(),
+    ]);
   if (existing)
     return {
       ok: false,
@@ -241,8 +294,8 @@ export async function creditReferral(input: {
     .from("referral_attributions")
     .insert({
       referred_member_id: memberId,
-      referrer_member_id: input.leaderId,
-      code_id: code.id,
+      referrer_member_id: referrerId,
+      code_id: to.codeId,
       method: "manual",
       status: "active",
       attributed_at: member.created_at,
@@ -270,7 +323,7 @@ export async function creditReferral(input: {
     targetType: "member",
     targetId: memberId,
     reason: input.reason.trim(),
-    metadata: { attribution: row.id, referrer: input.leaderId },
+    metadata: { attribution: row.id, referrer: referrerId },
   });
   return done();
 }

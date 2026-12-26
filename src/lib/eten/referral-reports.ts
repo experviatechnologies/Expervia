@@ -620,7 +620,7 @@ export type AdminReferrals = {
   /** Everyone needing their steward's help now, whatever the period. */
   attention: AdminReferralRecord[];
   /** Current Pod Leaders, for the reassign and manual-credit pickers. */
-  leaderOptions: { id: string; name: string }[];
+  leaderOptions: { id: string; name: string; code: string }[];
 };
 
 async function emailsById(): Promise<Map<string, string>> {
@@ -854,6 +854,7 @@ export async function getAdminReferrals(
       .map((c) => ({
         id: c.member_id,
         name: names.get(c.member_id) ?? "Pod Leader",
+        code: c.code,
       }))
       .sort((a, b) => a.name.localeCompare(b.name)),
   };
