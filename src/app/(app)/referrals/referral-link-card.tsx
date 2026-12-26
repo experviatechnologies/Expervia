@@ -50,11 +50,14 @@ export function ReferralLinkCard({
   url,
   mentorshipUrl,
   suspended,
+  roleRemoved = false,
 }: {
   code: string;
   url: string;
   mentorshipUrl: string;
   suspended: boolean;
+  /** Paused because they no longer lead a pod (not by staff). */
+  roleRemoved?: boolean;
 }) {
   const message = `Join me on ETEN, the Expervia Technology Experts Network. Create your free account here: ${url}`;
 
@@ -78,8 +81,18 @@ export function ReferralLinkCard({
 
       {suspended ? (
         <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
-          Your link is paused, so new sign-ups through it aren&apos;t counted.
-          Contact the ETEN team if you think this is a mistake.
+          {roleRemoved ? (
+            <>
+              You no longer lead a pod, so your link is paused and new sign-ups
+              through it aren&apos;t counted. You can still follow and check in
+              on the people below. It comes back if you lead a pod again.
+            </>
+          ) : (
+            <>
+              Your link is paused, so new sign-ups through it aren&apos;t
+              counted. Contact the ETEN team if you think this is a mistake.
+            </>
+          )}
         </p>
       ) : (
         <>

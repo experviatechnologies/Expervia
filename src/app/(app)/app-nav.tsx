@@ -80,6 +80,7 @@ export function AppNav({
   email,
   isOps,
   isPodLeader = false,
+  hasReferrals = false,
   badges = {},
   pods = [],
 }: {
@@ -88,6 +89,8 @@ export function AppNav({
   isOps: boolean;
   /** Leads or co-leads a specialist pod: has a referral link. */
   isPodLeader?: boolean;
+  /** Has a referral code (current or former Pod Leader): sees My referrals. */
+  hasReferrals?: boolean;
   badges?: Record<string, number>;
   pods?: NavPod[];
 }) {
@@ -198,11 +201,11 @@ export function AppNav({
           </>
         )}
 
-        {isPodLeader && (
+        {(isPodLeader || hasReferrals) && (
           <>
             <div className="px-3 pt-5 pb-1.5">
               <span className="text-eten-faint font-mono text-[10.5px] tracking-[.1em] uppercase">
-                Pod Leader
+                {isPodLeader ? "Pod Leader" : "Referrals"}
               </span>
             </div>
             <Link

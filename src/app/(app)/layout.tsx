@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
+import { getSupabaseAdmin } from "@/lib/supabase";
 import { needsDetails } from "@/lib/eten/member-details-server";
 import { AppNav, type NavPod } from "./app-nav";
 import { InstallAppPrompt } from "@/components/shared/install-app-prompt";
@@ -73,15 +74,31 @@ export default async function AppLayout({
     .filter((p): p is NavPod => p !== null)
     .sort((a, b) => a.name.localeCompare(b.name));
 
+  const isPodLeader = pods.some(
+    (p) => p.role === "lead" || p.role === "co_lead",
+  );
+
+  // Former leaders keep "My referrals": their code stays (paused) and they may
+  // still look after people they brought in. Referral tables have no RLS
+  // policies, so read the member's own code row on the server.
+  let hasReferrals = isPodLeader;
+  if (!hasReferrals) {
+    const { data: code } = await getSupabaseAdmin()
+      .from("referral_codes")
+      .select("id")
+      .eq("member_id", member.id)
+      .maybeSingle();
+    hasReferrals = Boolean(code);
+  }
+
   return (
     <div className="min-h-screen" data-app-surface>
       <AppNav
         memberName={member.fullName}
         email={member.email}
         isOps={member.role === "operations"}
-        isPodLeader={pods.some(
-          (p) => p.role === "lead" || p.role === "co_lead",
-        )}
+        isPodLeader={isPodLeader}
+        hasReferrals={hasReferrals}
         badges={badges}
         pods={pods}
       />

@@ -258,6 +258,8 @@ export type MyReferrals = {
   code: {
     code: string;
     status: "active" | "suspended";
+    /** Paused automatically because they no longer lead a pod. */
+    roleRemoved: boolean;
     url: string;
     mentorshipUrl: string;
   } | null;
@@ -280,7 +282,7 @@ export async function getMyReferrals(
   const admin = getSupabaseAdmin();
   const { data: code } = await admin
     .from("referral_codes")
-    .select("code, status")
+    .select("code, status, status_reason")
     .eq("member_id", memberId)
     .maybeSingle();
 
@@ -354,6 +356,9 @@ export async function getMyReferrals(
       ? {
           code: code.code,
           status: code.status,
+          roleRemoved:
+            code.status === "suspended" &&
+            code.status_reason === "Pod Leader role removed",
           url: referralUrl(code.code),
           mentorshipUrl: `${referralUrl(code.code)}?to=mentorship`,
         }

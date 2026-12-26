@@ -93,6 +93,7 @@ export default async function ReferralsPage({
           url={mine.code.url}
           mentorshipUrl={mine.code.mentorshipUrl}
           suspended={mine.code.status === "suspended"}
+          roleRemoved={mine.code.roleRemoved}
         />
       </div>
 
