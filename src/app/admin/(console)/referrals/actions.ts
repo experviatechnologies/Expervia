@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getCurrentMember, isOperations } from "@/lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { writeAudit } from "@/lib/eten/audit";
-import { canonicalEmail } from "@/lib/eten/referrals";
+import { canRefer, canonicalEmail, podLeaderIds } from "@/lib/eten/referrals";
 
 /**
  * Referral corrections (step 5). Operations only. Every change needs a
@@ -106,7 +106,11 @@ export async function reassignReferral(input: {
     .select("id, status")
     .eq("member_id", input.newReferrerId)
     .maybeSingle();
-  if (!code || code.status !== "active")
+  if (
+    !code ||
+    code.status !== "active" ||
+    !(await podLeaderIds()).has(input.newReferrerId)
+  )
     return { ok: false, error: "That person isn't a current Pod Leader." };
 
   const { error } = await admin
@@ -212,7 +216,11 @@ export async function creditReferral(input: {
       .limit(1)
       .maybeSingle(),
   ]);
-  if (!code || code.status !== "active")
+  if (
+    !code ||
+    code.status !== "active" ||
+    !(await podLeaderIds()).has(input.leaderId)
+  )
     return { ok: false, error: "That person isn't a current Pod Leader." };
   if (existing)
     return {
@@ -267,7 +275,7 @@ export async function creditReferral(input: {
   return done();
 }
 
-/** Pause or restore a leader's referral link. */
+/** Pause or restore a member's referral link. */
 export async function setReferralCodeStatus(input: {
   codeId: string;
   status: "active" | "suspended";
@@ -286,14 +294,11 @@ export async function setReferralCodeStatus(input: {
   if (code.status === input.status)
     return { ok: false, error: `This link is already ${input.status}.` };
   if (input.status === "active") {
-    const { data: leader } = await admin.rpc("is_pod_leader", {
-      p_member: code.member_id,
-    });
-    if (leader !== true)
+    if (!(await canRefer(code.member_id)))
       return {
         ok: false,
         error:
-          "This person no longer leads a pod. Make them a Pod Leader again first.",
+          "This person's account isn't active, so their link can't be turned on.",
       };
   }
 
@@ -353,7 +358,11 @@ export async function setSteward(input: {
     .select("status")
     .eq("member_id", input.stewardId)
     .maybeSingle();
-  if (!code || code.status !== "active")
+  if (
+    !code ||
+    code.status !== "active" ||
+    !(await podLeaderIds()).has(input.stewardId)
+  )
     return { ok: false, error: "That person isn't a current Pod Leader." };
 
   const { error } = await admin

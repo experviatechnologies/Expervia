@@ -5,9 +5,10 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 import { writeAudit } from "@/lib/eten/audit";
 
 /**
- * Pod Leader referral links (SQL 73). Step 1: links and visit capture.
+ * Referral links (SQL 73; every member since SQL 107, 26 Dec 2026). Pod
+ * Leaders' codes start PL-, other members' ET-.
  *
- * A leader shares https://experviatechnologies.com/r/<CODE>. Opening it checks
+ * A member shares https://experviatechnologies.com/r/<CODE>. Opening it checks
  * the code on the server, records the visit, and gives the browser an
  * HttpOnly cookie holding only a random token (we store its SHA-256). At
  * sign-up (step 2) the server looks the token up itself, so nothing the
@@ -58,8 +59,50 @@ export function sha256(value: string): string {
 export type UsableCode = { id: string; code: string; memberId: string };
 
 /**
- * The code if it exists, is active and belongs to someone who is still a Pod
- * Leader (active, activated, leading a specialist pod). Otherwise null.
+ * Whether a member may refer people: an active, signed-in member who isn't
+ * operations staff (SQL 107: every member has a link, 26 Dec 2026). Matches
+ * is_referral_eligible() in the database.
+ */
+export async function canRefer(memberId: string): Promise<boolean> {
+  const { data } = await getSupabaseAdmin()
+    .from("members")
+    .select("status, claimed_at, role")
+    .eq("id", memberId)
+    .maybeSingle();
+  return (
+    !!data &&
+    data.status === "active" &&
+    data.claimed_at !== null &&
+    data.role !== "operations"
+  );
+}
+
+/**
+ * Current Pod Leaders: Lead or Co-lead of a pod other than the Main
+ * Community, with an active, signed-in account (is_pod_leader() in SQL 73).
+ * Holding a referral code no longer means someone leads a pod.
+ */
+export async function podLeaderIds(): Promise<Set<string>> {
+  const { data } = await getSupabaseAdmin()
+    .from("pod_memberships")
+    .select("member_id, pods(is_main), members(status, claimed_at)")
+    .in("role_in_pod", ["lead", "co_lead"]);
+  const ids = new Set<string>();
+  for (const r of (data ?? []) as unknown as {
+    member_id: string;
+    pods: { is_main: boolean | null } | null;
+    members: { status: string; claimed_at: string | null } | null;
+  }[]) {
+    if (!r.pods || r.pods.is_main) continue;
+    if (r.members?.status !== "active" || !r.members.claimed_at) continue;
+    ids.add(r.member_id);
+  }
+  return ids;
+}
+
+/**
+ * The code if it exists, is active and belongs to a member who may still
+ * refer people. Otherwise null.
  */
 export async function findUsableCode(
   raw: string | null | undefined,
@@ -73,10 +116,7 @@ export async function findUsableCode(
     .eq("code", code)
     .maybeSingle();
   if (!row || row.status !== "active") return null;
-  const { data: leader } = await admin.rpc("is_pod_leader", {
-    p_member: row.member_id,
-  });
-  if (leader !== true) return null;
+  if (!(await canRefer(row.member_id))) return null;
   return { id: row.id, code: row.code, memberId: row.member_id };
 }
 
@@ -199,7 +239,7 @@ function firstName(fullName: string | null | undefined): string | null {
 
 /**
  * For the sign-up pages: who invited this visitor, if their browser carries
- * a live referral from a leader who still leads. Null otherwise.
+ * a live referral from a member whose link still works. Null otherwise.
  */
 export async function pendingInvite(
   token: string | null,
@@ -288,13 +328,10 @@ export async function attributeSignup(input: {
       .maybeSingle();
     if (!code || code.status !== "active")
       return { attributed: false, reason: "code_unavailable" };
-    const { data: leader } = await admin.rpc("is_pod_leader", {
-      p_member: code.member_id,
-    });
-    if (leader !== true)
+    if (!(await canRefer(code.member_id)))
       return { attributed: false, reason: "code_unavailable" };
 
-    // Self-referral: the leader's own account or mailbox.
+    // Self-referral: the referrer's own account or mailbox.
     const { data: referrer } = await admin.auth.admin.getUserById(
       code.member_id,
     );

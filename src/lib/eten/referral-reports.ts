@@ -4,6 +4,7 @@ import { fetchAllRows } from "@/lib/fetch-all";
 import { inRange, type DateRange } from "@/lib/eten/date-range";
 import {
   REFERRAL_STAGES,
+  podLeaderIds,
   referralUrl,
   type ReferralStage,
 } from "@/lib/eten/referrals";
@@ -334,7 +335,7 @@ export async function getMyReferrals(
             : null,
         referrerName:
           r.referrer_member_id !== memberId
-            ? (names.get(r.referrer_member_id) ?? "Pod Leader")
+            ? (names.get(r.referrer_member_id) ?? "ETEN member")
             : null,
         // The current steward sees the person's history, including notes
         // from an earlier steward, so a handover keeps its context.
@@ -380,7 +381,8 @@ export type LeaderboardRow = {
 };
 
 /**
- * Every current Pod Leader (active code), ranked by active referrals, then
+ * Every current Pod Leader with a working link (members' links, SQL 107,
+ * don't put them on this board), ranked by active referrals, then
  * by sign-ups; ties share a rank. Visible to admins and to Pod Leaders
  * (management decision, 14 Dec 2026). Shows names and counts only.
  */
@@ -388,10 +390,13 @@ export async function getLeaderboard(
   range: DateRange,
 ): Promise<LeaderboardRow[]> {
   const admin = getSupabaseAdmin();
+  const current = [...(await podLeaderIds())];
+  if (current.length === 0) return [];
   const { data: codes } = await admin
     .from("referral_codes")
     .select("member_id")
-    .eq("status", "active");
+    .eq("status", "active")
+    .in("member_id", current);
   const leaderIds = (codes ?? []).map((c) => c.member_id as string);
   if (leaderIds.length === 0) return [];
 
@@ -527,10 +532,21 @@ export async function getAdminReferrals(
   range: DateRange,
 ): Promise<AdminReferrals> {
   const admin = getSupabaseAdmin();
-  const [{ data: codes }, attrRes, visitRes, emails] = await Promise.all([
-    admin
-      .from("referral_codes")
-      .select("id, member_id, code, status, status_reason"),
+  const [codeRes, attrRes, visitRes, emails, leaderSet] = await Promise.all([
+    // Every member has a code since SQL 107: page past the 1,000-row cap.
+    fetchAllRows<{
+      id: string;
+      member_id: string;
+      code: string;
+      status: "active" | "suspended";
+      status_reason: string | null;
+    }>((a, b) =>
+      admin
+        .from("referral_codes")
+        .select("id, member_id, code, status, status_reason")
+        .order("id")
+        .range(a, b),
+    ),
     fetchAllRows<
       AttributionRow & {
         method: "link" | "manual";
@@ -555,20 +571,21 @@ export async function getAdminReferrals(
         .range(a, b),
     ),
     emailsById(),
+    podLeaderIds(),
   ]);
   if (attrRes.error) throw new Error(attrRes.error.message);
+  if (codeRes.error) throw new Error(codeRes.error.message);
   const all = attrRes.data;
   const visits = (visitRes.data ?? []).filter((v) =>
     inRange(range, v.visited_at),
   );
 
-  const codeRows = (codes ?? []) as {
-    id: string;
-    member_id: string;
-    code: string;
-    status: "active" | "suspended";
-    status_reason: string | null;
-  }[];
+  const allCodes = codeRes.data;
+  // The leaders table: current Pod Leaders, plus anyone holding a PL- code
+  // (a former leader) so their history stays visible.
+  const codeRows = allCodes.filter(
+    (c) => leaderSet.has(c.member_id) || c.code.startsWith("PL-"),
+  );
   const ids = [
     ...new Set([
       ...codeRows.map((c) => c.member_id),
@@ -585,8 +602,11 @@ export async function getAdminReferrals(
   const stages = new Map(
     [...times].map(([id, m]) => [id, new Set(m.keys())] as const),
   );
+  // Stewards must be current Pod Leaders with a working link.
   const activeLeaders = new Set(
-    codeRows.filter((c) => c.status === "active").map((c) => c.member_id),
+    codeRows
+      .filter((c) => c.status === "active" && leaderSet.has(c.member_id))
+      .map((c) => c.member_id),
   );
 
   const toRecord = (r: (typeof all)[number]): AdminReferralRecord => {
@@ -619,7 +639,7 @@ export async function getAdminReferrals(
       referredName: names.get(r.referred_member_id) ?? "ETEN member",
       referredEmail: emails.get(r.referred_member_id) ?? "",
       referrerId: r.referrer_member_id,
-      referrerName: names.get(r.referrer_member_id) ?? "Pod Leader",
+      referrerName: names.get(r.referrer_member_id) ?? "ETEN member",
       method: r.method,
       status: r.status,
       flags: r.flags ?? [],
@@ -683,7 +703,7 @@ export async function getAdminReferrals(
     review,
     attention,
     leaderOptions: codeRows
-      .filter((c) => c.status === "active")
+      .filter((c) => activeLeaders.has(c.member_id))
       .map((c) => ({
         id: c.member_id,
         name: names.get(c.member_id) ?? "Pod Leader",

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { HandHeart, Trophy, UserPlus, Users } from "lucide-react";
 import { getCurrentMember } from "@/lib/auth";
 import { resolveDateRange } from "@/lib/eten/date-range";
-import { REFERRAL_STAGES } from "@/lib/eten/referrals";
+import { REFERRAL_STAGES, podLeaderIds } from "@/lib/eten/referrals";
 import { getLeaderboard, getMyReferrals } from "@/lib/eten/referral-reports";
 import { ReferralLeaderboard } from "@/components/shared/referral-leaderboard";
 import { DateRangeFilter } from "@/components/shared/date-range-filter";
@@ -43,10 +43,14 @@ export default async function ReferralsPage({
   if (!member) redirect("/signin");
 
   const range = resolveDateRange(await searchParams);
-  const [mine, board] = await Promise.all([
+  const [mine, board, leaders] = await Promise.all([
     getMyReferrals(member.id, range),
     getLeaderboard(range),
+    podLeaderIds(),
   ]);
+  // Every member has a link (SQL 107); the leaderboard, rank and
+  // stewardship figures are for current Pod Leaders.
+  const isLeader = leaders.has(member.id);
 
   if (!mine.code) {
     return (
@@ -55,8 +59,8 @@ export default async function ReferralsPage({
           Referrals
         </h1>
         <p className="text-eten-ink-muted mt-3 text-[15px]">
-          Referral links are for Pod Leaders. When you lead a pod, your personal
-          link appears here.
+          Your personal referral link appears here once your account is fully
+          set up. If it doesn&apos;t show up soon, contact the ETEN team.
         </p>
       </div>
     );
@@ -105,18 +109,22 @@ export default async function ReferralsPage({
         <Stat Icon={Users} label="Active referrals" value={f.activeReferrals}>
           Signed in, details done and in a pod
         </Stat>
-        <Stat
-          Icon={Trophy}
-          label="Your rank"
-          value={board.find((r) => r.memberId === member.id)?.rank ?? "-"}
-        >
-          of {board.length} Pod Leaders
-        </Stat>
-        <Stat Icon={HandHeart} label="Need your help" value={needHelp}>
-          {needHelp > 0
-            ? "Stuck a week or more, see below"
-            : "Everyone is moving along"}
-        </Stat>
+        {isLeader && (
+          <>
+            <Stat
+              Icon={Trophy}
+              label="Your rank"
+              value={board.find((r) => r.memberId === member.id)?.rank ?? "-"}
+            >
+              of {board.length} Pod Leaders
+            </Stat>
+            <Stat Icon={HandHeart} label="Need your help" value={needHelp}>
+              {needHelp > 0
+                ? "Stuck a week or more, see below"
+                : "Everyone is moving along"}
+            </Stat>
+          </>
+        )}
       </div>
 
       {/* Funnel */}
@@ -150,7 +158,11 @@ export default async function ReferralsPage({
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+      <div
+        className={
+          isLeader ? "grid gap-6 lg:grid-cols-[1.3fr_1fr]" : "grid gap-6"
+        }
+      >
         {/* People */}
         <section className="bg-eten-panel border-eten-line min-w-0 self-start rounded-2xl border">
           <div className="border-eten-line-soft border-b px-5 py-4">
@@ -239,7 +251,7 @@ export default async function ReferralsPage({
           )}
         </section>
 
-        <ReferralLeaderboard rows={board} me={member.id} />
+        {isLeader && <ReferralLeaderboard rows={board} me={member.id} />}
       </div>
     </div>
   );
