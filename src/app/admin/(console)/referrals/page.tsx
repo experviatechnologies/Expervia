@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getCurrentManager } from "@/lib/supabase-server";
 import { isOperations } from "@/lib/auth";
 import { resolveDateRange } from "@/lib/eten/date-range";
-import { REFERRAL_STAGES } from "@/lib/eten/referrals";
+import { REFERRAL_STAGES, referralUrl } from "@/lib/eten/referrals";
 import {
   ATTENTION_DAYS,
   getAdminReferrals,
@@ -15,6 +15,7 @@ import { DownloadCsvButton } from "@/components/shared/download-csv-button";
 import { DateRangeFilter } from "@/components/shared/date-range-filter";
 import {
   ChangeSteward,
+  CopyLinkButton,
   ManualCreditForm,
   ReassignReferral,
   ReferralCodeToggle,
@@ -81,6 +82,8 @@ export default async function AdminReferralsPage({
       "Pod Leader",
       "Code",
       "Link",
+      "Mentorship link",
+      "Link status",
       "Visits",
       "Signed up",
       "Active referrals",
@@ -90,6 +93,8 @@ export default async function AdminReferralsPage({
       i + 1,
       l.name,
       l.code,
+      referralUrl(l.code),
+      `${referralUrl(l.code)}?to=mentorship`,
       l.codeStatus === "active" ? "On" : "Paused",
       l.visits,
       l.signedUp,
@@ -317,7 +322,12 @@ export default async function AdminReferralsPage({
                   </Link>
                 </Td>
                 <Td>
-                  <span className="font-mono text-[12px]">{l.code}</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-[12px] break-all">
+                      {referralUrl(l.code)}
+                    </span>
+                    <CopyLinkButton url={referralUrl(l.code)} />
+                  </div>
                   {l.codeStatus === "suspended" && (
                     <span className="mt-0.5 block text-[11.5px] text-amber-600 dark:text-amber-400">
                       Paused

@@ -162,6 +162,30 @@ export function ReassignReferral({
 }
 
 /** Pause or restore a leader's link. */
+/** Copies a leader's full referral link. */
+export function CopyLinkButton({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setCopied(false);
+    }
+  }
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      className={btn}
+      aria-label={`Copy ${url}`}
+    >
+      {copied ? "Copied" : "Copy"}
+    </button>
+  );
+}
+
 export function ReferralCodeToggle({
   codeId,
   status,
