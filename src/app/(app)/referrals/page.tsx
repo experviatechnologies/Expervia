@@ -4,8 +4,13 @@ import { HandHeart, Trophy, UserPlus, Users } from "lucide-react";
 import { getCurrentMember } from "@/lib/auth";
 import { resolveDateRange } from "@/lib/eten/date-range";
 import { REFERRAL_STAGES, podLeaderIds } from "@/lib/eten/referrals";
-import { getLeaderboard, getMyReferrals } from "@/lib/eten/referral-reports";
+import {
+  getLeaderboard,
+  getMyReferrals,
+  getTopReferrers,
+} from "@/lib/eten/referral-reports";
 import { ReferralLeaderboard } from "@/components/shared/referral-leaderboard";
+import { TopReferrers } from "@/components/shared/top-referrers";
 import { DateRangeFilter } from "@/components/shared/date-range-filter";
 import { ReferralLinkCard } from "./referral-link-card";
 import { CheckInForm } from "./check-in-form";
@@ -43,10 +48,11 @@ export default async function ReferralsPage({
   if (!member) redirect("/signin");
 
   const range = resolveDateRange(await searchParams);
-  const [mine, board, leaders] = await Promise.all([
+  const [mine, board, leaders, top] = await Promise.all([
     getMyReferrals(member.id, range),
     getLeaderboard(range),
     podLeaderIds(),
+    getTopReferrers(range, member.id),
   ]);
   // Every member has a link (SQL 107); the leaderboard, rank and
   // stewardship figures are for current Pod Leaders.
@@ -158,11 +164,7 @@ export default async function ReferralsPage({
         </div>
       </section>
 
-      <div
-        className={
-          isLeader ? "grid gap-6 lg:grid-cols-[1.3fr_1fr]" : "grid gap-6"
-        }
-      >
+      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         {/* People */}
         <section className="bg-eten-panel border-eten-line min-w-0 self-start rounded-2xl border">
           <div className="border-eten-line-soft border-b px-5 py-4">
@@ -252,7 +254,14 @@ export default async function ReferralsPage({
           )}
         </section>
 
-        {isLeader && <ReferralLeaderboard rows={board} me={member.id} />}
+        <div className="flex min-w-0 flex-col gap-6 self-start">
+          {isLeader && <ReferralLeaderboard rows={board} me={member.id} />}
+          <TopReferrers
+            data={top}
+            me={member.id}
+            periodLabel={range.key === "all" ? undefined : range.label}
+          />
+        </div>
       </div>
     </div>
   );

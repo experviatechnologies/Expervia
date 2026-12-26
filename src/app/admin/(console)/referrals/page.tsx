@@ -22,6 +22,8 @@ import {
   ReferralStatusButtons,
 } from "./referral-controls";
 
+type Who = "leaders" | "members" | "all";
+
 export const metadata: Metadata = {
   title: "Referrals",
   robots: { index: false, follow: false },
@@ -62,14 +64,44 @@ const csvBtn =
 export default async function AdminReferralsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ range?: string; from?: string; to?: string }>;
+  searchParams: Promise<{
+    range?: string;
+    from?: string;
+    to?: string;
+    who?: string;
+  }>;
 }) {
   const manager = await getCurrentManager();
   if (!manager) redirect("/admin/login");
   if (!(await isOperations())) redirect("/dashboard");
 
-  const range = resolveDateRange(await searchParams);
+  const params = await searchParams;
+  const range = resolveDateRange(params);
+  const who: Who =
+    params.who === "members" || params.who === "all" ? params.who : "leaders";
   const data = await getAdminReferrals(range);
+  // Pod Leaders (current or former, PL- codes) vs members (ET- codes).
+  const isLeaderRow = (l: (typeof data.leaders)[number]) =>
+    l.isLeader || l.code.startsWith("PL-");
+  const referrers = data.leaders.filter((l) =>
+    who === "all" ? true : who === "leaders" ? isLeaderRow(l) : !isLeaderRow(l),
+  );
+  const rangeParams: Record<string, string> =
+    range.key === "custom"
+      ? {
+          range: "custom",
+          ...(range.from ? { from: range.from } : {}),
+          ...(range.to ? { to: range.to } : {}),
+        }
+      : range.key === "all"
+        ? {}
+        : { range: range.key };
+  const whoHref = (w: Who) => {
+    const qs = new URLSearchParams(rangeParams);
+    if (w !== "leaders") qs.set("who", w);
+    const q = qs.toString();
+    return q ? `/admin/referrals?${q}` : "/admin/referrals";
+  };
   const t = data.totals;
   const base = Math.max(1, t.registered);
   const shown = data.records.slice(0, 200);
@@ -79,7 +111,8 @@ export default async function AdminReferralsPage({
   const leadersCsv = toCsv(
     [
       "Rank",
-      "Pod Leader",
+      "Name",
+      "Role",
       "Code",
       "Link",
       "Mentorship link",
@@ -89,9 +122,14 @@ export default async function AdminReferralsPage({
       "Active referrals",
       "Held for review",
     ],
-    data.leaders.map((l, i) => [
+    referrers.map((l, i) => [
       i + 1,
       l.name,
+      l.isLeader
+        ? "Pod Leader"
+        : l.code.startsWith("PL-")
+          ? "Former Pod Leader"
+          : "Member",
       l.code,
       referralUrl(l.code),
       `${referralUrl(l.code)}?to=mentorship`,
@@ -141,7 +179,7 @@ export default async function AdminReferralsPage({
             Referrals
           </h1>
           <p className="text-eten-ink-muted mt-1.5 text-[15px]">
-            Pod Leaders&apos; referral links: who they bring in and how far
+            Every member&apos;s referral link: who they bring in and how far
             those people get. People are counted in the period they signed up.
           </p>
         </div>
@@ -151,12 +189,19 @@ export default async function AdminReferralsPage({
             from={range.from}
             to={range.to}
             label="Referrals date range"
+            keep={who === "leaders" ? undefined : { who }}
           />
           <div className="flex flex-wrap gap-2">
             <DownloadCsvButton
               csv={leadersCsv}
-              filename={`eten-referral-leaders-${suffix}.csv`}
-              label="Leaders CSV"
+              filename={`eten-referrers-${who}-${suffix}.csv`}
+              label={
+                who === "leaders"
+                  ? "Leaders CSV"
+                  : who === "members"
+                    ? "Members CSV"
+                    : "Referrers CSV"
+              }
               className={csvBtn}
             />
             <DownloadCsvButton
@@ -293,15 +338,49 @@ export default async function AdminReferralsPage({
       {/* Leaders */}
       <Section
         title="Leaderboard and links"
-        sub="Ranked by active referrals, then sign-ups. Pod Leaders see the same ranking on their My referrals page."
+        sub={
+          who === "leaders"
+            ? "Pod Leaders, ranked by active referrals, then sign-ups. They see the same ranking on their My referrals page."
+            : `Ranked by active referrals, then sign-ups. Members are listed once their link has had a visit or a sign-up in this period: ${data.memberLinks.used} of ${data.memberLinks.total.toLocaleString("en-GB")} member links so far.`
+        }
       >
-        {data.leaders.length === 0 ? (
-          <Empty>No Pod Leaders have a link yet.</Empty>
+        <nav
+          aria-label="Show referrers"
+          className="border-eten-line bg-eten-panel mb-4 inline-flex flex-wrap gap-1 rounded-xl border p-1"
+        >
+          {(
+            [
+              ["leaders", "Pod Leaders"],
+              ["members", "Members"],
+              ["all", "Everyone"],
+            ] as const
+          ).map(([w, label]) => (
+            <Link
+              key={w}
+              href={whoHref(w)}
+              scroll={false}
+              aria-current={who === w ? "page" : undefined}
+              className={`inline-flex h-9 items-center rounded-lg px-3 text-[13px] font-semibold transition-colors ${
+                who === w
+                  ? "bg-eten-accent text-white"
+                  : "text-eten-ink-muted hover:text-eten-ink hover:bg-eten-hover"
+              }`}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        {referrers.length === 0 ? (
+          <Empty>
+            {who === "leaders"
+              ? "No Pod Leaders have a link yet."
+              : "No member's link has been used in this period yet."}
+          </Empty>
         ) : (
           <Table
             head={[
               "#",
-              "Pod Leader",
+              who === "leaders" ? "Pod Leader" : "Name",
               "Link",
               "Visits",
               "Signed up",
@@ -310,7 +389,7 @@ export default async function AdminReferralsPage({
               "",
             ]}
           >
-            {data.leaders.map((l, i) => (
+            {referrers.map((l, i) => (
               <tr key={l.codeId} className="border-eten-line-soft border-b">
                 <Td>{i + 1}</Td>
                 <Td>
@@ -320,6 +399,15 @@ export default async function AdminReferralsPage({
                   >
                     {l.name}
                   </Link>
+                  {who !== "leaders" && (
+                    <span className="text-eten-faint block text-[11.5px]">
+                      {l.isLeader
+                        ? "Pod Leader"
+                        : isLeaderRow(l)
+                          ? "Former Pod Leader"
+                          : "Member"}
+                    </span>
+                  )}
                 </Td>
                 <Td>
                   <div className="flex flex-wrap items-center gap-2">

@@ -17,11 +17,14 @@ export function DateRangeFilter({
   from,
   to,
   label = "Date range",
+  keep,
 }: {
   active: RangeKey;
   from: string | null;
   to: string | null;
   label?: string;
+  /** Other URL parameters to keep when the range changes (e.g. a filter). */
+  keep?: Record<string, string>;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -35,10 +38,17 @@ export function DateRangeFilter({
   const on = "bg-eten-accent text-white";
   const off = "text-eten-ink-muted hover:text-eten-ink hover:bg-eten-hover";
 
+  function presetHref(key: RangeKey): string {
+    const qs = new URLSearchParams(keep);
+    if (key !== "all") qs.set("range", key);
+    const q = qs.toString();
+    return q ? `${pathname}?${q}` : pathname;
+  }
+
   function applyCustom(e: React.FormEvent) {
     e.preventDefault();
     if (!fromValue && !toValue) return;
-    const qs = new URLSearchParams({ range: "custom" });
+    const qs = new URLSearchParams({ ...keep, range: "custom" });
     if (fromValue) qs.set("from", fromValue);
     if (toValue) qs.set("to", toValue);
     router.push(`${pathname}?${qs.toString()}`, { scroll: false });
@@ -54,7 +64,7 @@ export function DateRangeFilter({
         {RANGE_PRESETS.map((p) => (
           <Link
             key={p.key}
-            href={p.key === "all" ? pathname : `${pathname}?range=${p.key}`}
+            href={presetHref(p.key)}
             scroll={false}
             aria-current={active === p.key ? "true" : undefined}
             onClick={() => setCustomOpen(false)}

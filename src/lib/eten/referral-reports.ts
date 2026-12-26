@@ -425,7 +425,88 @@ export type LeaderboardRow = {
   pods: string[];
   signedUp: number;
   activeReferrals: number;
+  /** Top referrers only: this person currently leads a pod. */
+  isLeader?: boolean;
 };
+
+/** Shared ranks: ties (same active referrals and sign-ups) share a rank. */
+function rankRows(table: LeaderboardRow[]): LeaderboardRow[] {
+  table.sort(
+    (a, b) =>
+      b.activeReferrals - a.activeReferrals ||
+      b.signedUp - a.signedUp ||
+      a.name.localeCompare(b.name),
+  );
+  let prev: LeaderboardRow | null = null;
+  table.forEach((row, i) => {
+    row.rank =
+      prev &&
+      prev.activeReferrals === row.activeReferrals &&
+      prev.signedUp === row.signedUp
+        ? prev.rank
+        : i + 1;
+    prev = row;
+  });
+  return table;
+}
+
+export type TopReferrers = {
+  rows: LeaderboardRow[];
+  /** The viewer's own row when they are outside the top list. */
+  me: LeaderboardRow | null;
+};
+
+export const TOP_REFERRERS = 10;
+
+/**
+ * Top referrers across ETEN, members and Pod Leaders alike (management
+ * decision, 26 Dec 2026), for the chosen period: everyone with at least one
+ * counted sign-up, ranked like the Pod Leader board. Names and counts only.
+ */
+export async function getTopReferrers(
+  range: DateRange,
+  viewerId?: string,
+): Promise<TopReferrers> {
+  const rows = (await loadAttributions()).filter((r) =>
+    inRange(range, r.attributed_at),
+  );
+  if (rows.length === 0) return { rows: [], me: null };
+  const stages = await loadStages(rows.map((r) => r.id));
+
+  const byReferrer = new Map<string, AttributionRow[]>();
+  for (const r of rows)
+    byReferrer.set(r.referrer_member_id, [
+      ...(byReferrer.get(r.referrer_member_id) ?? []),
+      r,
+    ]);
+  const ids = [...byReferrer.keys()];
+  const [names, leaders] = await Promise.all([namesFor(ids), podLeaderIds()]);
+
+  const table = rankRows(
+    ids
+      .map((id) => {
+        const f = tally(byReferrer.get(id) ?? [], stages);
+        return {
+          rank: 0,
+          memberId: id,
+          name: names.get(id) ?? "ETEN member",
+          pods: [],
+          signedUp: f.registered,
+          activeReferrals: f.activeReferrals,
+          isLeader: leaders.has(id),
+        };
+      })
+      .filter((r) => r.signedUp > 0),
+  );
+  const top = table.slice(0, TOP_REFERRERS);
+  const mine = viewerId
+    ? (table.find((r) => r.memberId === viewerId) ?? null)
+    : null;
+  return {
+    rows: top,
+    me: mine && !top.some((r) => r.memberId === viewerId) ? mine : null,
+  };
+}
 
 /**
  * Every current Pod Leader with a working link (members' links, SQL 107,
@@ -476,36 +557,18 @@ export async function getLeaderboard(
     ]);
   }
 
-  const table = leaderIds
-    .map((id) => {
-      const f = tally(byLeader.get(id) ?? [], stages);
-      return {
-        rank: 0,
-        memberId: id,
-        name: names.get(id) ?? "Pod Leader",
-        pods: (podsOf.get(id) ?? []).sort(),
-        signedUp: f.registered,
-        activeReferrals: f.activeReferrals,
-      };
-    })
-    .sort(
-      (a, b) =>
-        b.activeReferrals - a.activeReferrals ||
-        b.signedUp - a.signedUp ||
-        a.name.localeCompare(b.name),
-    );
-
-  let prev: LeaderboardRow | null = null;
-  table.forEach((row, i) => {
-    row.rank =
-      prev &&
-      prev.activeReferrals === row.activeReferrals &&
-      prev.signedUp === row.signedUp
-        ? prev.rank
-        : i + 1;
-    prev = row;
+  const table = leaderIds.map((id) => {
+    const f = tally(byLeader.get(id) ?? [], stages);
+    return {
+      rank: 0,
+      memberId: id,
+      name: names.get(id) ?? "Pod Leader",
+      pods: (podsOf.get(id) ?? []).sort(),
+      signedUp: f.registered,
+      activeReferrals: f.activeReferrals,
+    };
   });
-  return table;
+  return rankRows(table);
 }
 
 // ---------------------------------------------------------------- admin view
@@ -534,6 +597,8 @@ export type AdminReferralRecord = {
 export type AdminLeaderRow = {
   memberId: string;
   name: string;
+  /** Currently leads a pod (else a member, or a former leader). */
+  isLeader: boolean;
   codeId: string;
   code: string;
   codeStatus: "active" | "suspended";
@@ -546,7 +611,10 @@ export type AdminLeaderRow = {
 
 export type AdminReferrals = {
   totals: FunnelCounts & { visits: number };
+  /** Pod Leaders, former leaders, and members whose link was used. */
   leaders: AdminLeaderRow[];
+  /** Members' (non-leader) links: how many exist, how many were used. */
+  memberLinks: { total: number; used: number };
   records: AdminReferralRecord[];
   review: AdminReferralRecord[];
   /** Everyone needing their steward's help now, whatever the period. */
@@ -711,7 +779,31 @@ export async function getAdminReferrals(
   for (const v of visits)
     visitsByCode.set(v.code_id, (visitsByCode.get(v.code_id) ?? 0) + 1);
 
-  const leaders: AdminLeaderRow[] = codeRows
+  // Pod Leaders (and former leaders) always; members once their link has
+  // had a visit or a sign-up in the period, so 1,000+ unused links don't
+  // bury the table.
+  const signedUpBy = new Set(
+    inPeriod
+      .filter((r) => r.status !== "void")
+      .map((r) => r.referrer_member_id),
+  );
+  const shown = allCodes.filter(
+    (c) =>
+      leaderSet.has(c.member_id) ||
+      c.code.startsWith("PL-") ||
+      visitsByCode.has(c.id) ||
+      signedUpBy.has(c.member_id),
+  );
+  const memberCodes = allCodes.filter(
+    (c) => !leaderSet.has(c.member_id) && !c.code.startsWith("PL-"),
+  );
+
+  // Members shown only for their link visits aren't named yet.
+  const unnamed = shown.map((c) => c.member_id).filter((id) => !names.has(id));
+  if (unnamed.length)
+    for (const [id, n] of await namesFor(unnamed)) names.set(id, n);
+
+  const leaders: AdminLeaderRow[] = shown
     .map((c) => {
       const mine = inPeriod.filter(
         (r) => r.referrer_member_id === c.member_id && r.status !== "void",
@@ -719,7 +811,8 @@ export async function getAdminReferrals(
       const f = tally(mine, stages);
       return {
         memberId: c.member_id,
-        name: names.get(c.member_id) ?? "Pod Leader",
+        name: names.get(c.member_id) ?? "ETEN member",
+        isLeader: leaderSet.has(c.member_id),
         codeId: c.id,
         code: c.code,
         codeStatus: c.status,
@@ -748,6 +841,11 @@ export async function getAdminReferrals(
   return {
     totals,
     leaders,
+    memberLinks: {
+      total: memberCodes.length,
+      used: leaders.filter((l) => !l.isLeader && !l.code.startsWith("PL-"))
+        .length,
+    },
     records,
     review,
     attention,
